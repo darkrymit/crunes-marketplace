@@ -20,6 +20,7 @@ const {
   fmtDuration,
   fmtTok,
   formatDigestMarkdown,
+  formatSessionJsonLines,
   formatInspectMarkdown,
   formatStatMarkdown,
   listSessions,
@@ -1408,6 +1409,144 @@ describe('session.rune.js (--home)', () => {
       assert.equal(outItem.title, 'No workspace here')
     } finally {
       await env.cleanup()
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('session.js (digest --json)', () => {
+  const zero = { input: 0, cacheCreate: 0, cacheRead: 0, output: 0, writeOrUncached: 0, total: 0, cacheHitPct: 0 }
+  const longOutput = Array.from({ length: 200 }, (_, i) => `output row ${i}`).join('\n')
+
+  function writeClaudeFixture(tmp) {
+    const dir = path.join(tmp, '.claude', 'projects', 'c--work-demo')
+    fs.mkdirSync(dir, { recursive: true })
+    const at = s => `2026-12-06T10:00:0${s}Z`
+    fs.writeFileSync(path.join(dir, 'dddddddd-0000-4000-8000-000000000000.jsonl'), [
+      { type: 'user', timestamp: at(0), message: { content: 'run the demo tests' } },
+      { type: 'assistant', timestamp: at(1), requestId: 'r1', message: { id: 'm1', model: 'demo-model', usage: { input_tokens: 10, output_tokens: 5 }, content: [
+        { type: 'thinking', thinking: 'Run them.' },
+        { type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'npm test' } },
+      ] } },
+      { type: 'user', timestamp: at(2), message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: longOutput }] } },
+      { type: 'assistant', timestamp: at(3), message: { content: [{ type: 'text', text: 'All green.' }] } },
+      { type: 'user', timestamp: at(4), message: { content: '<system-reminder>synthetic note</system-reminder>thanks' } },
+    ].map(o => JSON.stringify(o)).join('\n') + '\n')
+    return 'dddddddd'
+  }
+
+  function writePiFixture(tmp) {
+    const dir = path.join(tmp, '.pi', 'agent', 'sessions', '--home-user-demo-app--')
+    fs.mkdirSync(dir, { recursive: true })
+    const id = '55555555-5555-4666-8777-888888888888'
+    const msg = (n, message) => ({ type: 'message', id: `m${n}`, timestamp: `2026-12-06T10:00:0${n}.000Z`, message })
+    fs.writeFileSync(path.join(dir, `2026-12-06T10-00-00-000Z_${id}.jsonl`), [
+      { type: 'session', version: 3, id, timestamp: '2026-12-06T10:00:00.000Z', cwd: '/home/user/demo-app' },
+      msg(1, { role: 'user', content: [{ type: 'text', text: 'is the build green?' }] }),
+      msg(2, { role: 'assistant', model: 'local-model', content: [{ type: 'toolCall', id: 'c1', name: 'bash', arguments: { command: 'npm test' } }] }),
+      msg(3, { role: 'toolResult', toolCallId: 'c1', toolName: 'bash', content: [{ type: 'text', text: longOutput }], isError: false }),
+      msg(4, { role: 'user', content: 'and now?' }),
+      msg(5, { role: 'assistant', model: 'local-model', usage: { input: 100, output: 30 }, content: [{ type: 'text', text: 'Still green.' }] }),
+    ].map(o => JSON.stringify(o)).join('\n') + '\n')
+    return '55555555'
+  }
+
+  it('reads a session file given by its path as what it is, wherever it lies', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crunes-session-path-'))
+    const env = setupCrunesTest({ cwd: tmp })
+    try {
+      for (const [harness, write, sub] of [['claude', writeClaudeFixture, '.claude'], ['pi', writePiFixture, '.pi']]) {
+        const byId = await parseSession(write(tmp), { homeDir: tmp, harness })
+        const found = fs.readdirSync(path.join(tmp, sub), { recursive: true }).find(f => f.endsWith('.jsonl'))
+        const elsewhere = path.join(tmp, `${harness}-copy.jsonl`)
+        fs.copyFileSync(path.join(tmp, sub, found), elsewhere)
+        const byPath = await parseSession(elsewhere, {})
+        assert.equal(byPath.meta.harness, harness)
+        assert.ok(byPath.steps.length > 0)
+        assert.deepEqual(byPath.steps, byId.steps)
+      }
+    } finally {
+      await env.cleanup()
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+
+  for (const [harness, write] of [['claude', writeClaudeFixture], ['pi', writePiFixture]]) {
+    it(`writes one line per step of a ${harness} session, in order, then the session line`, async () => {
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crunes-session-json-'))
+      const env = setupCrunesTest({ cwd: tmp })
+      try {
+        const parsed = await parseSession(write(tmp), { homeDir: tmp, harness })
+        const before = JSON.stringify(parsed.steps)
+        const lines = formatSessionJsonLines(parsed).split('\n').map(l => JSON.parse(l))
+        assert.equal(JSON.stringify(parsed.steps), before)
+        assert.equal(lines.length, parsed.steps.length + 1)
+        parsed.steps.forEach((step, i) => {
+          const expected = JSON.parse(JSON.stringify(step))
+          if (expected.rawContent === expected.text) delete expected.rawContent
+          if (expected.usage && Object.values(expected.usage).every(n => n === 0)) delete expected.usage
+          assert.deepEqual(lines[i], expected)
+        })
+        const last = lines.at(-1)
+        assert.equal(last.kind, 'session')
+        assert.equal(last.format, 1)
+        assert.equal(last.id, parsed.meta.id)
+        assert.equal(lines.flatMap(l => l.tools || [])[0].output, longOutput)
+      } finally {
+        await env.cleanup()
+        fs.rmSync(tmp, { recursive: true, force: true })
+      }
+    })
+  }
+
+  it('leaves out only a rawContent equal to the text and a usage of zeros', () => {
+    const used = { ...zero, output: 3, total: 3 }
+    const steps = [
+      { index: 0, kind: 'user', text: 'same', rawContent: 'same', tools: [] },
+      { index: 1, kind: 'user', text: 'cleaned', rawContent: '<x></x>cleaned', tools: [] },
+      { index: 2, kind: 'user', text: 'parts', rawContent: [{ type: 'text', text: 'parts' }], tools: [] },
+      { index: 3, kind: 'assistant', text: '', thinking: '', usage: zero, tools: [{ output: '', resultStep: 3 }] },
+      { index: 9, kind: 'assistant', text: '', usage: used, tools: [] },
+    ]
+    const lines = formatSessionJsonLines({ meta: { id: 'demo' }, steps }).split('\n').map(l => JSON.parse(l))
+    assert.equal('rawContent' in lines[0], false)
+    assert.equal(lines[1].rawContent, '<x></x>cleaned')
+    assert.deepEqual(lines[2].rawContent, [{ type: 'text', text: 'parts' }])
+    assert.deepEqual(lines[3], { index: 3, kind: 'assistant', text: '', thinking: '', tools: [{ output: '', resultStep: 3 }] })
+    assert.deepEqual(lines[4].usage, used)
+    assert.equal(lines[4].index, 9)
+    assert.equal(steps[0].rawContent, 'same')
+  })
+
+  it('gives the lines through the CLI for digest and read, and refuses a shortened file', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crunes-session-json-e2e-'))
+    try {
+      const id = writeClaudeFixture(tmp)
+      fs.mkdirSync(path.join(tmp, '.crunes', 'runes'), { recursive: true })
+      fs.cpSync(srcDir, path.join(tmp, '.crunes', 'runes', 'session'), { recursive: true })
+      fs.writeFileSync(path.join(tmp, '.crunes', 'config.json'), JSON.stringify({
+        runes: { session: { run: { command: '.crunes/runes/session/index.rune.js', permissions: { allow: [
+          'fs.read:./.crunes/runes/session/**',
+          'fs.glob:~/.claude/projects::**/*.jsonl', 'fs.read:~/.claude/projects/**',
+          `fs.read:${id}`,
+        ] } } } },
+      }))
+      const env = { ...process.env, HOME: tmp, USERPROFILE: tmp }
+      const run = (...args) => runCrunes(tmp, ['-p', 'run', '--format', 'jsonl', 'session', ...args, '--harness', 'claude'], env)
+      const contentOf = out => out.trim().split('\n').map(l => JSON.parse(l)).find(o => o.section?.data?.content !== undefined)?.section.data.content
+      for (const cmd of ['digest', 'read']) {
+        const lines = contentOf(run(cmd, id, '--json')).split('\n').map(l => JSON.parse(l))
+        assert.deepEqual(lines.map(l => l.kind), ['user', 'assistant', 'assistant', 'user', 'session'])
+        assert.equal(lines[1].tools[0].output, longOutput)
+        assert.equal(lines[1].thinking, 'Run them.')
+      }
+      for (const extra of [['--tail', '1'], ['--format', 'full']]) {
+        let out = ''
+        try { out = run('digest', id, '--json', ...extra) } catch (e) { out = `${e.stdout}${e.stderr}` }
+        assert.match(out, /--json gives the whole session/)
+        assert.doesNotMatch(out, /run the demo tests/)
+      }
+    } finally {
       fs.rmSync(tmp, { recursive: true, force: true })
     }
   })

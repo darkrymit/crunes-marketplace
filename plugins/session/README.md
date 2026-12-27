@@ -11,11 +11,14 @@ crunes -p run session list --harness codex
 crunes -p run session search "Navigation-Typing-Repair" --all
 crunes -p run session stat latest
 crunes -p run session digest latest --format compact --tail 5
+crunes -p run --format jsonl session digest <id> --json
 crunes -p run session inspect <id> 1..4
 crunes -p run session digest https://gemini.google.com/app/<id> --tail 3
 crunes -p run session list --harness gemini   # Gemini chats already fetched (cached), no Chrome needed
 crunes -p run session digest <gemini-id> --refresh --tail 3   # refetch a cached Gemini chat first
 ```
+
+`digest --json` (and `read --json`) gives the whole session as JSON lines: one line per step in the reader's order, then one `{"kind":"session","format":1,...}` line with the session's facts. The session line is last, so the first step is line 1 and line numbers are stable: nothing is shortened, merged or reordered. A program reads the text from `section.data.content` in the `--format jsonl` output; `--tail` and `--format` are refused with `--json`.
 
 ## Claude Code setups
 

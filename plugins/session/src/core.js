@@ -1503,6 +1503,9 @@ export function createSessionReader({ fs, sqlite } = {}) {
         if (parsed.type === 'gemini_fetch' || parsed.type === 'gemini_turn') {
           return summarizeGeminiFile(idOrLatest, st);
         }
+        if (parsed.type === 'session') {
+          return summarizePiFile(idOrLatest, st);
+        }
         return summarizeClaudeFile(idOrLatest, st);
       }
     }
@@ -3613,6 +3616,18 @@ export function createSessionReader({ fs, sqlite } = {}) {
     return text => text.toLowerCase().includes(needle);
   }
 
+  // Readers point at line numbers, so steps keep their order and count and the session line comes last.
+  function formatSessionJsonLines(parsed) {
+    const lines = parsed.steps.map(step => {
+      const out = { ...step };
+      if (typeof out.rawContent === 'string' && out.rawContent === out.text) delete out.rawContent;
+      if (out.usage && Object.values(out.usage).every(n => n === 0)) delete out.usage;
+      return JSON.stringify(out);
+    });
+    lines.push(JSON.stringify({ kind: 'session', format: 1, ...parsed.meta }));
+    return lines.join('\n');
+  }
+
   async function searchSessions(query, opts = {}) {
     const matches = compileSearchMatcher(query);
     const keep = keepForSearch(matches);
@@ -3703,6 +3718,7 @@ export function createSessionReader({ fs, sqlite } = {}) {
     formatDigestMarkdown,
     formatInspectMarkdown,
     formatStatMarkdown,
+    formatSessionJsonLines,
     cleanUserText,
     parseStepRangeSpec,
     normalizeFormat,

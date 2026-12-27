@@ -11,6 +11,7 @@ export const {
   formatDigestMarkdown,
   formatInspectMarkdown,
   formatStatMarkdown,
+  formatSessionJsonLines,
   cleanUserText,
   parseStepRangeSpec,
   normalizeFormat,

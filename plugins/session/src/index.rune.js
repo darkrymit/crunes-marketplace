@@ -4,6 +4,7 @@ import {
   fmtTok,
   formatDigestMarkdown,
   formatInspectMarkdown,
+  formatSessionJsonLines,
   formatStatMarkdown,
   keepForDigest,
   keepForInspect,
@@ -55,6 +56,7 @@ export function args(b) {
        .option('-p, --project <name>', 'Project filter when resolving latest')
        .option('--harness <name>', 'Harness filter (claude | agy | codex | gemini | pi)')
        .option('--home <dir>', 'Read sessions from this home folder instead of your own, e.g. a sandbox home')
+       .option('--json', 'Print the whole session as JSON lines', false)
     })
     .command('read', 'Alias for digest', c => {
       c.positional('[id]', 'Session ID, path, latest, or https://gemini.google.com/app/<id>')
@@ -64,6 +66,7 @@ export function args(b) {
        .option('-p, --project <name>', 'Project filter when resolving latest')
        .option('--harness <name>', 'Harness filter (claude | agy | codex | gemini | pi)')
        .option('--home <dir>', 'Read sessions from this home folder instead of your own, e.g. a sandbox home')
+       .option('--json', 'Print the whole session as JSON lines', false)
     })
     .command('stat', 'Show token, model, tool, and hot-turn usage for a single session', c => {
       c.positional('[id]', 'Session ID, path, latest, or https://gemini.google.com/app/<id>')
@@ -259,14 +262,18 @@ export async function run(parsed) {
   }
 
   if (cmd === 'digest' || cmd === 'read') {
+    if (parsed.json && (parsed.tail != null || (parsed.format || 'compact') !== 'compact')) {
+      throw new Error('--json gives the whole session: drop --tail and --format')
+    }
     const sessionData = await parseSession((await resolveGeminiId(parsed.id, { ...parsed, claudeDirs })) || 'latest', {
       cwd: await fs.resolve('.'),
       project: parsed.project,
       harness: parsed.harness,
       homeDir: parsed.home,
       claudeDirs,
-      keep: keepForDigest(parsed.format || 'compact'),
+      keep: parsed.json ? undefined : keepForDigest(parsed.format || 'compact'),
     })
+    if (parsed.json) return [section.create('session', { type: 'markdown', content: formatSessionJsonLines(sessionData) })]
     const md = formatDigestMarkdown(sessionData, { format: parsed.format || 'compact', tail: parsed.tail })
     return [section.create('session', { type: 'markdown', content: md })]
   }
