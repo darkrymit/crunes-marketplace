@@ -145,6 +145,16 @@
       },
       "source": "./plugins/usage",
       "category": "global"
+    },
+    {
+      "name": "db",
+      "description": "Browse and query named PostgreSQL and MySQL databases (tables, describe, counts, explain, query, REPL) — read-only by default",
+      "version": "1.0.0",
+      "author": {
+        "name": "darkrymit"
+      },
+      "source": "./plugins/db",
+      "category": "project"
     }
   ],
   "libraries": [

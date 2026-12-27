@@ -1,0 +1,37 @@
+{
+  "format": "1",
+  "kind": "plugin",
+  "libraries": ["db"],
+  "runes": {
+    "db": {
+      "name": "Database Inspector",
+      "description": "Browse and query named PostgreSQL and MySQL databases (tables, describe, counts, explain, query, REPL) — read-only by default",
+      "vars": {
+        "databases": {},
+        "default": "",
+        "cache": true,
+        "cacheTtl": 600
+      },
+      "run": {
+        "command": "src/index.rune.js",
+        "permissions": {
+          "allow": [
+            "env.read:CRUNES_DB",
+            "sqlite.read:@local-sqlite::db-schema-cache",
+            "sqlite.write:@local-sqlite::db-schema-cache"
+          ],
+          "deny": []
+        }
+      },
+      "repl": {
+        "command": "src/index.rune.js",
+        "permissions": {
+          "allow": [
+            "env.read:CRUNES_DB"
+          ],
+          "deny": []
+        }
+      }
+    }
+  }
+}
