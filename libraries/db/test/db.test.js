@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { registerHooks } from 'node:module'
 import native, { plain } from '../native/index.js'
-import manifest from '../crunes.json' with { type: 'json' }
+import manifest from '../.crunes-package/manifest.json' with { type: 'json' }
 
 // The library's own code, with its native half called directly instead of through crunes.
 registerHooks({
@@ -137,7 +137,7 @@ describe('values', () => {
   })
 })
 
-describe('crunes.json', () => {
+describe('.crunes-package/manifest.json', () => {
   it('pins the drivers', () => {
     for (const version of Object.values(manifest.dependencies)) assert.match(version, /^\d+\.\d+\.\d+$/)
   })

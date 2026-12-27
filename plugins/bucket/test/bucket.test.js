@@ -55,7 +55,7 @@ describe('bucket.rune.js (E2E isolate)', () => {
               local: true,
               installedAt: new Date().toISOString(),
               consentedPermissions: {
-                bucket: JSON.parse(fs.readFileSync(path.join(pluginDir, 'crunes.json'), 'utf8')).runes.bucket.run.permissions,
+                bucket: JSON.parse(fs.readFileSync(path.join(pluginDir, '.crunes-package', 'manifest.json'), 'utf8')).runes.bucket.run.permissions,
               },
             },
           },

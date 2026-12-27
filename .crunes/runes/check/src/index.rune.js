@@ -29,7 +29,7 @@ export async function run(parsed) {
   const errors = []
   const lines = []
 
-  const marketplacePath = 'marketplace.json'
+  const marketplacePath = '.crunes-package/marketplace.json'
   if (!(await fs.exists(marketplacePath))) {
     throw new Error(`Missing marketplace registry at ${marketplacePath}`)
   }
@@ -67,7 +67,7 @@ export async function run(parsed) {
     if (!entry.version) { errors.push(`${atPlugin}: missing "version"`); continue }
     if (!entry.source) { errors.push(`${atPlugin}: missing "source"`); continue }
 
-    const manifestPath = joinRel(entry.source, 'crunes.json')
+    const manifestPath = joinRel(entry.source, '.crunes-package/manifest.json')
     if (!(await fs.exists(manifestPath))) {
       errors.push(`${atPlugin}: missing manifest at ${manifestPath}`)
       continue
@@ -82,17 +82,17 @@ export async function run(parsed) {
     }
 
     if (manifest.format !== '1') {
-      errors.push(`${atPlugin} crunes.json: expected format "1", got "${manifest.format}"`)
+      errors.push(`${atPlugin} manifest.json: expected format "1", got "${manifest.format}"`)
     }
     if (manifest.kind !== entry.kind) {
-      errors.push(`${atPlugin} crunes.json: expected kind "${entry.kind}", got "${manifest.kind}"`)
+      errors.push(`${atPlugin} manifest.json: expected kind "${entry.kind}", got "${manifest.kind}"`)
       continue
     }
     if (entry.kind === 'library') {
       for (const field of ['main', 'native', 'types']) {
         if (manifest[field] === undefined && field !== 'main') continue
         const file = joinRel(entry.source, String(manifest[field]))
-        if (!(await fs.exists(file))) errors.push(`${atPlugin} crunes.json: ${field} names a file that does not exist: ${file}`)
+        if (!(await fs.exists(file))) errors.push(`${atPlugin} manifest.json: ${field} names a file that does not exist: ${file}`)
         else if (field !== 'types') {
           const res = await shell.exec(`node --check "${file}"`, { throw: false })
           if (res.exitCode !== 0) errors.push(`${atPlugin}: syntax check failed for ${file}:\n${res.stderr}`)
@@ -102,7 +102,7 @@ export async function run(parsed) {
       continue
     }
     if (!manifest.runes || typeof manifest.runes !== 'object' || Array.isArray(manifest.runes)) {
-      errors.push(`${atPlugin} crunes.json: "runes" must be an object`)
+      errors.push(`${atPlugin} manifest.json: "runes" must be an object`)
       continue
     }
 

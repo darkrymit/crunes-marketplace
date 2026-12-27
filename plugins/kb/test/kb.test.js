@@ -23,7 +23,7 @@ const asProjectRune = manifest => ({ allow: [...manifest.runes.kb.run.permission
 
 describe('kb.rune.js (E2E isolate)', () => {
   it('reads every configured root with the grants the manifest ships', () => {
-    const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../crunes.json'), 'utf8'))
+    const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../.crunes-package/manifest.json'), 'utf8'))
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crunes-kb-roots-'))
     try {
       fs.cpSync(srcDir, path.join(tmp, '.crunes', 'runes', 'kb'), { recursive: true })
@@ -46,7 +46,7 @@ describe('kb.rune.js (E2E isolate)', () => {
   })
 
   it('fills in a template from the values of its bundle, and says so when it cannot', () => {
-    const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../crunes.json'), 'utf8'))
+    const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../.crunes-package/manifest.json'), 'utf8'))
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crunes-kb-template-'))
     const write = (file, text) => { fs.mkdirSync(path.dirname(path.join(tmp, file)), { recursive: true }); fs.writeFileSync(path.join(tmp, file), text) }
     const read = (...refs) => runCrunes(tmp, ['-p', 'run', 'kb', 'read', ...refs])
