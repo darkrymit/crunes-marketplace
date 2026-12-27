@@ -34,9 +34,13 @@ async function openMySql(address, load) {
   const client = await mysql.createConnection(address)
   client.on('error', () => {})
   return {
-    // execute() prepares the statement, which MySQL allows for a single one only.
-    run: async (sql, params) => {
-      const [result] = await client.execute(sql, params)
+    // execute() prepares the statement, which MySQL allows for a single one only (used in readOnly).
+    // Read-write connections use query() so BEGIN/COMMIT/ROLLBACK and DDL work on MySQL 8
+    // (mysql2 keeps multipleStatements disabled by default).
+    run: async (sql, params, { alone = false } = {}) => {
+      const [result] = alone
+        ? await client.execute(sql, params)
+        : await client.query(sql, params)
       return { rows: result, changes: result.affectedRows }
     },
     // The transaction holds back changes to rows. TRUNCATE, ALTER and their like end it first and then

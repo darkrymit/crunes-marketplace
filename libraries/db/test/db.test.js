@@ -29,8 +29,14 @@ function setup(rows = [{ id: 1 }]) {
   const createConnection = async address => {
     asked.push(address)
     return Object.assign(new EventEmitter(), {
-      query: async sql => { asked.push(sql) },
-      execute: async (sql, params) => { asked.push([sql, params]); return [sql.startsWith('SELECT') ? rows : { affectedRows: 3 }] },
+      query: async (sql, params) => {
+        asked.push(params === undefined ? sql : [sql, params])
+        return [sql.startsWith('SELECT') ? rows : { affectedRows: 3 }]
+      },
+      execute: async (sql, params) => {
+        asked.push(['execute', sql, params])
+        return [sql.startsWith('SELECT') ? rows : { affectedRows: 3 }]
+      },
       end: async () => { asked.push('end') },
     })
   }
@@ -102,7 +108,7 @@ describe('connect for reading only', () => {
     const { asked } = setup()
     const client = await db.connect('mysql://localhost/shop', { readOnly: true })
     await client.query('SELECT 1')
-    assert.deepEqual(asked.slice(1), ['SET SESSION TRANSACTION READ ONLY', 'START TRANSACTION READ ONLY', ['SELECT 1', []], 'ROLLBACK'])
+    assert.deepEqual(asked.slice(1), ['SET SESSION TRANSACTION READ ONLY', 'START TRANSACTION READ ONLY', ['execute', 'SELECT 1', []], 'ROLLBACK'])
   })
 })
 
@@ -124,6 +130,12 @@ describe('transaction', () => {
     setup()
     const client = await db.connect('postgres://localhost/shop')
     await assert.rejects(client.transaction('x'), TypeError)
+  })
+  it('commits a MySQL transaction via query() rather than execute()', async () => {
+    const { asked } = setup()
+    const client = await db.connect('mysql://localhost/shop')
+    assert.equal(await client.transaction(async tx => { await tx.exec('UPDATE t SET x = ?', [1]); return 'ok' }), 'ok')
+    assert.deepEqual(asked.slice(1), [['BEGIN', []], ['UPDATE t SET x = ?', [1]], ['COMMIT', []]])
   })
 })
 
