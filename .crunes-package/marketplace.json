@@ -48,7 +48,7 @@
     },
     {
       "name": "secret",
-      "description": "Read config and env files with secret values and URL credentials masked",
+      "description": "Read config/env/yaml files with secrets masked, check required keys, and run commands with injected secrets",
       "version": "1.0.0",
       "author": {
         "name": "darkrymit"
@@ -118,7 +118,7 @@
     },
     {
       "name": "worker",
-      "description": "Register and run named CLI worker profiles (~/.worker/workers.json + per-worker .mjs files)",
+      "description": "Run cheap helper workers, one folder each: ~/.worker/workers/<name>/worker.mjs",
       "version": "1.0.0",
       "author": {
         "name": "darkrymit"

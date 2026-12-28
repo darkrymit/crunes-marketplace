@@ -34,7 +34,7 @@ crunes library install crunes@db
 |---|---|
 | [`token`](plugins/token) | Estimates token counts (OpenAI & Claude) and checks context budgets for files, directories, or piped `stdin`. |
 | [`outline`](plugins/outline) | Structural code outline: collapses function and method bodies while preserving signatures, types, and classes. |
-| [`secret`](plugins/secret) | Reads `.env`, `.ini`, `.properties`, `.conf`, and `.json` files with secret values and URL credentials masked. |
+| [`secret`](plugins/secret) | Reads `.env`, `.ini`, `.properties`, `.conf`, `.json`, and `.yml` files with secrets masked, checks required keys (`check`), and runs commands with injected env secrets (`run`). |
 | [`session`](plugins/session) | Discovers and reads Claude Code, Antigravity, Codex, and Gemini web chat transcripts as compact Markdown. |
 | [`media`](plugins/media) | Downloads, transcribes, packs/unpacks (`.mcf`), and prepares video media and keyframe timelines. |
 | [`source`](plugins/source) | Checks whether registered outside sources (channels, git repos, sites, files) moved since last recorded. |
@@ -51,6 +51,7 @@ crunes library install crunes@db
 |---|---|
 | [`kb`](plugins/kb) | Queries knowledge bundles: what exists, what is in them, and their text. Reads `docs/kb` out of the box; other layouts are configured through `vars.roots`. |
 | [`qdev`](plugins/qdev) | Quarkus Dev UI CLI — logs, health, config, flyway, cache, scheduler, endpoints, graphql, openapi, dev-services and datasources. Read-only by default; mutating commands are opted into through `qdev.enable`. |
+| [`db`](plugins/db) | Browse and query named PostgreSQL and MySQL databases (`tables`, `describe`, `counts`, `explain`, `query`, REPL) — read-only by default. |
 
 ## Libraries
 

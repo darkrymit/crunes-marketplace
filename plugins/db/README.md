@@ -84,4 +84,4 @@ crunes run db query "UPDATE ..." --write      # Explicit write (needs access "wr
 crunes repl db [--db <name>] [--write]        # Interactive SQL + /dbs /tables /describe /use /limit
 ```
 
-Pass `--pretty` for aligned terminal columns instead of Markdown tables, or `--schema <name>` to override the default schema (`public` on PostgreSQL, the database name on MySQL).
+Pass `--pretty` for aligned terminal columns instead of Markdown tables, or `--schema <name>` to override the default schema (`public` on PostgreSQL, the database name on MySQL). To load SQL from a file with `@script.sql`, grant `fs.read` via `allow+` (e.g. `crunes permissions allow crunes@db:db fs.read:**`).

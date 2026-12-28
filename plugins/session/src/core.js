@@ -1503,9 +1503,6 @@ export function createSessionReader({ fs, sqlite } = {}) {
         if (parsed.type === 'gemini_fetch' || parsed.type === 'gemini_turn') {
           return summarizeGeminiFile(idOrLatest, st);
         }
-        if (parsed.type === 'session') {
-          return summarizePiFile(idOrLatest, st);
-        }
         return summarizeClaudeFile(idOrLatest, st);
       }
     }
