@@ -27,7 +27,7 @@ To add an entry, write `allow+`:
 "permissions": { "allow+": ["shell.job.write"] }
 ```
 
-`crunes config allow crunes@qdev:qdev 'shell.job.write'` writes that. `allow-` removes an entry the plugin ships. Both need crunes 0.15; before it, the whole list had to be restated.
+`crunes permissions allow crunes@qdev:qdev 'shell.job.write'` writes that. `allow-` removes an entry the plugin ships. Both need crunes 0.15; before it, the whole list had to be restated.
 
 ## `deny` follows the same rule
 

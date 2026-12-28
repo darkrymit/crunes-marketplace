@@ -1,7 +1,7 @@
 ---
 type: module
 title: session
-description: Global isolate reader for Claude Code and Antigravity session transcripts with list, digest, and inspect lenses.
+description: Global isolate reader for Claude Code, Antigravity, Codex, and Gemini web chat transcripts with list, digest, and inspect lenses.
 tags: [plugin, global, session]
 resource: plugins/session/
 ---
@@ -14,7 +14,7 @@ Converts raw Claude Code (`~/.claude/projects/`) and Antigravity desktop, CLI an
 
 Installed globally with `-g` (`crunes plugin install crunes@session -g`), so it runs in any directory.
 
-- `crunes -p run session list [--all] [--harness claude|agy]` — discover matching sessions
+- `crunes -p run session list [--all] [--harness claude|agy|codex|gemini|pi]` — discover matching sessions
 - `crunes -p run session digest [id] [--format compact|standard|extended|full] [--tail N]` — render a session spine
 - `crunes -p run session inspect <id> <steps...>` — drill down into specific step outputs
 
