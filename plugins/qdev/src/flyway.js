@@ -16,9 +16,9 @@ export async function runFlywayStatus(baseUrl) {
 
 export async function runFlywayMigrate(baseUrl) {
   const data = await jsonRpcCall(baseUrl, 'quarkus-flyway_migrate', { ds: '<default>' })
-  if (!data) return section.create('qdev-flyway', { type: 'markdown', content: '**[Error]** No response from flyway migrate.' })
+  if (!data) throw new Error('No response from flyway migrate.')
   if (data.type === 'error') {
-    return section.create('qdev-flyway', { type: 'markdown', content: `**[Error]** Flyway migrate failed: ${data.message ?? '(no message)'}` })
+    throw new Error(`Flyway migrate failed: ${data.message ?? '(no message)'}`)
   }
   const applied = data.number ?? 0
   const msg = applied === 0 ? 'Already up to date.' : `Migrations applied: ${applied}`

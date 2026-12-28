@@ -265,9 +265,9 @@ export async function run(args) {
       case 'server status':       return runServerStatus(baseUrl)
       case 'server reload':       return runServerReload(baseUrl)
       default:
-        return section.create('qdev-error', { type: 'markdown', content: `**[Error]** Unknown command: "${args.$command || args.$rest.join(' ')}". Run \`qdev --help\` to see all commands.` })
+        throw new Error(`Unknown command: "${args.$command || args.$rest.join(' ')}". Run \`qdev --help\` to see all commands.`)
     }
   } catch (err) {
-    return section.create('qdev-error', { type: 'markdown', content: `**[Error]** ${err.message}` })
+    throw err
   }
 }

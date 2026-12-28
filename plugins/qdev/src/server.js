@@ -87,10 +87,10 @@ export async function runServerStart(baseUrl) {
   const { state } = await resolveServerState(baseUrl)
 
   if (state === 'alive') {
-    return section.create('qdev-server', { type: 'markdown', content: '**[Error]** Server is already running (managed by qdev).' })
+    throw new Error('Server is already running (managed by qdev).')
   }
   if (state === 'external') {
-    return section.create('qdev-server', { type: 'markdown', content: '**[Error]** Server is running externally — not managed by qdev. Stop it manually first.' })
+    throw new Error('Server is running externally — not managed by qdev. Stop it manually first.')
   }
 
   const profile = vars.read('qdev.server.profile', 'dev,ollama')
@@ -107,7 +107,7 @@ export async function runServerStop(baseUrl) {
   }
   if (state === 'stopped' || state === 'crashed') {
     await clearCache()
-    return section.create('qdev-server', { type: 'markdown', content: '**[Error]** Server is not running.' })
+    throw new Error('Server is not running.')
   }
 
   await shell.job.kill(jobId)
@@ -120,7 +120,7 @@ export async function runServerRestart(baseUrl) {
   const { state, jobId } = await resolveServerState(baseUrl)
 
   if (state === 'external') {
-    return section.create('qdev-server', { type: 'markdown', content: '**[Error]** Server is running externally — cannot restart via qdev.' })
+    throw new Error('Server is running externally — cannot restart via qdev.')
   }
 
   if (state === 'alive') {
@@ -137,7 +137,7 @@ export async function runServerReload(baseUrl) {
   const { state, jobId } = await resolveServerState(baseUrl)
 
   if (state !== 'alive') {
-    return section.create('qdev-server', { type: 'markdown', content: '**[Error]** Server is not running (managed).' })
+    throw new Error('Server is not running (managed).')
   }
 
   await shell.job.write(jobId, 's\n')

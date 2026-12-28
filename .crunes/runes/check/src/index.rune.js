@@ -200,11 +200,7 @@ export async function run(parsed) {
     }
   }
 
-  if (errors.length > 0) {
-    throw new Error(`${lines.join('\n')}\n\n✗ Check failed:\n${errors.map(e => `- ${e}`).join('\n')}`)
-  }
-
-  return [
+  const out = [
     section.create('check', {
       type: 'markdown',
       content: lines.join('\n'),
@@ -212,4 +208,11 @@ export async function run(parsed) {
       dispatched,
     }),
   ]
+  if (errors.length > 0) {
+    out.push(section.create('problems', {
+      type: 'problems',
+      items: errors.map(message => ({ severity: 'error', message })),
+    }))
+  }
+  return out
 }

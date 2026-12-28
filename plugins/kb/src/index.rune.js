@@ -453,8 +453,8 @@ export async function run(args) {
         const hit = resolveRef(ref, bundles, null)
         if (hit.error) {
           out.push(section.create(`unresolved:${ref}`, {
-            type: 'markdown',
-            content: hit.error,
+            type: 'problems',
+            items: [{ severity: 'error', message: hit.error }],
           }, { title: ref }))
           continue
         }

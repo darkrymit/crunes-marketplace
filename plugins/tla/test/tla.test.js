@@ -15,11 +15,13 @@ function runCrunes(cwd, args, env) {
   return execFileSync(process.execPath, [cli, ...args], { cwd, env, encoding: 'utf8' })
 }
 
-/** Puts a stand-in for an external program first on the PATH; the .cmd is only for where.exe to find. */
-function fakeProgram(dir, name, script) {
+/** Puts a stand-in for an external program first on the PATH; writes a real .cmd shim on Windows. */
+function fakeProgram(dir, name, script, cmdScript = null) {
   fs.mkdirSync(dir, { recursive: true })
   fs.writeFileSync(path.join(dir, name), `#!/bin/sh\n${script}\n`, { mode: 0o755 })
-  if (process.platform === 'win32') fs.writeFileSync(path.join(dir, `${name}.cmd`), '@echo off\r\n')
+  if (process.platform === 'win32') {
+    fs.writeFileSync(path.join(dir, `${name}.cmd`), `@echo off\r\n${cmdScript ?? ''}\r\n`)
+  }
 }
 
 function withPath(dir, extra = {}) {
@@ -206,8 +208,18 @@ test('installs and runs TLC with only the grants manifest.json declares', () => 
     }))
     fs.writeFileSync(path.join(work, 'Spec.tla'), '---- MODULE Spec ----\n====\n')
     fs.writeFileSync(path.join(work, 'Spec.cfg'), 'INIT Init\n')
-    fakeProgram(bin, 'curl', 'for a; do [ "$p" = -o ] && echo jar > "$a"; p="$a"; done')
-    fakeProgram(bin, 'java', 'echo "Error: Invariant Inv is violated by the initial state:"; echo "x = 0"')
+    fakeProgram(
+      bin,
+      'curl',
+      'for a; do [ "$p" = -o ] && echo jar > "$a"; p="$a"; done',
+      ':loop\r\nif "%~1"=="" exit /b 0\r\nif "%~1"=="-o" (echo jar>"%~2" & exit /b 0)\r\nshift\r\ngoto loop'
+    )
+    fakeProgram(
+      bin,
+      'java',
+      'echo "Error: Invariant Inv is violated by the initial state:"; echo "x = 0"',
+      'echo Error: Invariant Inv is violated by the initial state:\r\necho x = 0'
+    )
     const env = withPath(bin, { HOME: tmp, USERPROFILE: tmp })
 
     assert.match(runCrunes(work, ['-p', 'run', 'tla', 'install'], env), /Installed .*tla2tools\.jar/)

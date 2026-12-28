@@ -25,21 +25,21 @@ export async function runSchedulerList(baseUrl) {
 
 export async function runSchedulerRun(args, baseUrl) {
   const identity = args.job
-  if (!identity) return section.create('qdev-scheduler', { type: 'markdown', content: '**[Error]** Job identity required.' })
+  if (!identity) throw new Error('Job identity required.')
   await devMcpCall(baseUrl, 'quarkus-scheduler_executeJob', { identity })
   return section.create('qdev-scheduler', { type: 'markdown', content: `Job \`${identity}\` triggered.` })
 }
 
 export async function runSchedulerPause(args, baseUrl) {
   const identity = args.job
-  if (!identity) return section.create('qdev-scheduler', { type: 'markdown', content: '**[Error]** Job identity required.' })
+  if (!identity) throw new Error('Job identity required.')
   await devMcpCall(baseUrl, 'quarkus-scheduler_pauseJob', { identity })
   return section.create('qdev-scheduler', { type: 'markdown', content: `Job \`${identity}\` paused.` })
 }
 
 export async function runSchedulerResume(args, baseUrl) {
   const identity = args.job
-  if (!identity) return section.create('qdev-scheduler', { type: 'markdown', content: '**[Error]** Job identity required.' })
+  if (!identity) throw new Error('Job identity required.')
   await devMcpCall(baseUrl, 'quarkus-scheduler_resumeJob', { identity })
   return section.create('qdev-scheduler', { type: 'markdown', content: `Job \`${identity}\` resumed.` })
 }

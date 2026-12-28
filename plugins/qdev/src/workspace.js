@@ -11,7 +11,7 @@ export async function runWorkspaceList(baseUrl) {
 
 export async function runWorkspaceGet(args, baseUrl) {
   const path = args.path
-  if (!path) return section.create('qdev-workspace', { type: 'markdown', content: '**[Error]** Path required.' })
+  if (!path) throw new Error('Path required.')
   const data = await devMcpCall(baseUrl, 'devui-workspace_getWorkspaceItemContent', { path })
   const content = typeof data === 'string' ? data : JSON.stringify(data, null, 2)
   return section.create('qdev-workspace', { type: 'code', content, lang: path.split('.').pop() })
@@ -20,7 +20,7 @@ export async function runWorkspaceGet(args, baseUrl) {
 export async function runWorkspaceSet(args, baseUrl) {
   const path = args.path
   const content = args.content
-  if (!path || content == null) return section.create('qdev-workspace', { type: 'markdown', content: '**[Error]** Path and content required.' })
+  if (!path || content == null) throw new Error('Path and content required.')
   await devMcpCall(baseUrl, 'devui-workspace_saveWorkspaceItemContent', { path, content })
   return section.create('qdev-workspace', { type: 'markdown', content: `Workspace item \`${path}\` saved.` })
 }

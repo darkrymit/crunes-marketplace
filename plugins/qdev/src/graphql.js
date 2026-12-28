@@ -9,7 +9,7 @@ export async function runGraphqlSchema(baseUrl) {
 
 export async function runGraphqlQuery(args, baseUrl) {
   const query = args.query
-  if (!query) return section.create('qdev-graphql', { type: 'markdown', content: '**[Error]** Query string required.' })
+  if (!query) throw new Error('Query string required.')
   const endpoint = args.url ?? `${baseUrl}/graphql`
   const resp = await http.fetch(endpoint, {
     method: 'POST',

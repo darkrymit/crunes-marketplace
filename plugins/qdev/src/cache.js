@@ -12,7 +12,7 @@ export async function runCacheList(baseUrl) {
 
 export async function runCacheKeys(args, baseUrl) {
   const name = args.name
-  if (!name) return section.create('qdev-cache', { type: 'markdown', content: '**[Error]** Cache name required.' })
+  if (!name) throw new Error('Cache name required.')
   const keys = await jsonRpcCall(baseUrl, 'quarkus-cache_getKeys', { name })
   if (!Array.isArray(keys) || keys.length === 0) {
     return section.create('qdev-cache', { type: 'markdown', content: `Cache "${name}" is empty or not found.` })
@@ -22,7 +22,7 @@ export async function runCacheKeys(args, baseUrl) {
 
 export async function runCacheClear(args, baseUrl) {
   const name = args.name
-  if (!name) return section.create('qdev-cache', { type: 'markdown', content: '**[Error]** Cache name required. Usage: qdev cache clear <name>' })
+  if (!name) throw new Error('Cache name required. Usage: qdev cache clear <name>')
   await jsonRpcCall(baseUrl, 'quarkus-cache_clear', { name })
   return section.create('qdev-cache', { type: 'markdown', content: `Cache \`${name}\` cleared.` })
 }

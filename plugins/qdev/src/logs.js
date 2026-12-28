@@ -46,7 +46,7 @@ function makeMatcher(pattern) {
 export async function runLogs(args, baseUrl) {
   const allEntries = await jsonRpcCall(baseUrl, 'devui-logstream_history', {})
   if (!Array.isArray(allEntries)) {
-    return section.create('qdev-logs', { type: 'markdown', content: `**[Error]** Unexpected response: ${JSON.stringify(allEntries).slice(0, 200)}` })
+    throw new Error(`Unexpected response: ${JSON.stringify(allEntries).slice(0, 200)}`)
   }
 
   // --errors / --warnings shorthands

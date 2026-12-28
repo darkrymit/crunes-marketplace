@@ -82,7 +82,7 @@ export async function runConfigList(args, baseUrl) {
 
 export async function runConfigGet(args, baseUrl) {
   const key = args.key
-  if (!key) return section.create('qdev-config', { type: 'markdown', content: '**[Error]** Usage: qdev config get <key>' })
+  if (!key) throw new Error('Usage: qdev config get <key>')
   // getAllValues is a DEV_UI method, disabled-by-default over Dev MCP -- use the WebSocket transport.
   const data = await jsonRpcCall(baseUrl, 'devui-configuration_getAllValues') ?? {}
   // --redact forces the value to a marker even if it's not secret; it wins over --reveal.
@@ -116,7 +116,7 @@ export async function runConfigSet(args, baseUrl) {
   const name = args.key
   const value = args.value
   if (!name || value == null) {
-    return section.create('qdev-config', { type: 'markdown', content: '**[Error]** Usage: qdev config set <key> <value>' })
+    throw new Error('Usage: qdev config set <key> <value>')
   }
   const toolArgs = { name, value }
   if (args.profile) toolArgs.profile = args.profile

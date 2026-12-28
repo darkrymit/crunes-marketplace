@@ -25,7 +25,7 @@ export async function runDbTables(args, baseUrl) {
 
 export async function runDbSql(args, baseUrl) {
   const sql = args.query
-  if (!sql) return section.create('qdev-db', { type: 'markdown', content: '**[Error]** SQL query required.' })
+  if (!sql) throw new Error('SQL query required.')
   const datasource = await resolveDataSource(args, baseUrl)
   const pageNumber = parseInt(args.page ?? '0', 10)
   const pageSize = parseInt(args.size ?? '20', 10)
