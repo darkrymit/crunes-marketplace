@@ -81,8 +81,9 @@ describe('connect', () => {
     assert.deepEqual(asked, ['postgres://localhost/shop', ['SELECT $1', [5]], ['SELECT 1', []], ['UPDATE t', []], 'end'])
   })
   it('reads and changes data in MySQL', async () => {
-    setup([])
+    const { asked } = setup([])
     const client = await db.connect('mysql2://localhost/shop')
+    assert.deepEqual(asked[0], { uri: 'mysql2://localhost/shop', supportBigNumbers: true, bigNumberStrings: true })
     assert.equal(await client.get('SELECT 1'), null)
     assert.deepEqual(await client.exec('UPDATE t'), { changes: 3 })
   })

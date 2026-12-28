@@ -31,7 +31,7 @@ async function openPostgres(address, load) {
 
 async function openMySql(address, load) {
   const { default: mysql } = await load('mysql2/promise')
-  const client = await mysql.createConnection(address)
+  const client = await mysql.createConnection({ uri: address, supportBigNumbers: true, bigNumberStrings: true })
   client.on('error', () => {})
   return {
     // execute() prepares the statement, which MySQL allows for a single one only (used in readOnly).
