@@ -4,7 +4,7 @@
   "runes": {
     "knowledge-base": {
       "name": "Knowledge base",
-      "description": "Query knowledge bundles: what exists, what is in them and their text, and check their links and indexes",
+      "description": "Query knowledge bundles: what exists, what is in them and their text, write pages, and check links and indexes",
       "vars": {
         "roots": [
           "docs/knowledge-bases"
@@ -15,7 +15,8 @@
         "permissions": {
           "allow": [
             "fs.glob:${vars:roots}/**/*.md",
-            "fs.read:${vars:roots}/**"
+            "fs.read:${vars:roots}/**",
+            "fs.write:${vars:roots}/**"
           ],
           "deny": []
         }

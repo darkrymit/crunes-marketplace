@@ -1,6 +1,6 @@
 # Crunes Plugin: knowledge-base
 
-Query knowledge bundles: `list` shows what bundles exist and how they are laid out, `read` returns document text, `search` finds documents by their words, `broken` finds links that lead nowhere, and `dead` finds documents nobody links to and indexes that no longer fit. Bundles are discovered from document frontmatter rather than from configuration, so adding a bundle to a project is a matter of writing an `index.md`, not editing config. A bundle is a knowledge base; the word is that of the format underneath, OKF.
+Query knowledge bundles: `init`, `new-folder` and `new` make a knowledge base, a folder and a page, `list` shows what bundles exist and how they are laid out, `read` returns document text, `search` finds documents by their words, `broken` finds links that lead nowhere, and `dead` finds documents nobody links to and indexes that no longer fit. Bundles are discovered from document frontmatter rather than from configuration, so adding a bundle to a project is a matter of writing an `index.md`, not editing config. A bundle is a knowledge base; the word is that of the format underneath, OKF.
 
 ## Install
 
@@ -81,6 +81,40 @@ Lists the documents that hold all the words, in their text, title, description o
 crunes -p run knowledge-base search core late parcels
 ```
 
+### `knowledge-base init <name> "<title>"`
+
+Makes a knowledge base in the folder that `roots` names; with several, `--at` says which. It writes the `index.md`, a `README.md` for people, an `AGENTS.md` for AIs, and `specs/knowledge-base.md`, the project's own copy of the layout. The folder around it gets the same three files when they are missing. `--description` is required.
+
+```bash
+crunes -p run knowledge-base init core "Core knowledge" --description "How the core works."
+```
+
+### `knowledge-base new <folder> "<title>"`
+
+Writes one page and its line in the index of the folder. `--description` and a text on standard input are required, `--tags a,b` is not.
+
+```bash
+crunes -p run knowledge-base new core/specs "Orders" --description "How an order is stored." <<'END'
+An order is open, paid or cancelled.
+END
+```
+
+The title becomes the name of the file, and the first heading. The type is the singular of the nearest folder above that is one of the common categories, such as `spec` in `specs/`, else `page`. When something is missing, or the folder is not there, it says so and writes nothing.
+
+### `knowledge-base new-folder <folder> "<title>"`
+
+Makes one folder: its `index.md` with the title and the `--description`, and its line in the index above. The folder above has to be there. For a page two folders deep, chain them:
+
+```bash
+crunes -p run knowledge-base new-folder core/auth "Sign-in" --description "How people sign in." &&
+crunes -p run knowledge-base new-folder core/auth/decisions "Decisions" --description "Why it works this way." &&
+crunes -p run knowledge-base new core/auth/decisions "Sessions" --description "Why sessions end after a day." <<'END'
+Somebody left a shared computer signed in.
+END
+```
+
+There is no command that changes a page. Edit the file, and `dead` says when a line no longer fits.
+
 ### `knowledge-base broken <refs...>`
 
 Finds links that lead nowhere, in documents and indexes. A ref is a document, a folder with everything below it, or a bundle; `--all` looks at every bundle. A link into a bundle that this project does not have is a warning, because nobody can decide it here.
@@ -111,11 +145,11 @@ The plugin looks in `docs/knowledge-bases`. Any other layout is configured throu
 
 Write `roots+` instead to keep `docs/knowledge-bases` and add to it.
 
-**No permissions are needed.** The plugin's own grants are `fs.glob:${vars:roots}/**/*.md` and `fs.read:${vars:roots}/**`, which crunes fills in once for each root. They need crunes 0.15 or later.
+**No permissions are needed.** The plugin's own grants are `fs.glob:${vars:roots}/**/*.md`, `fs.read:${vars:roots}/**` and `fs.write:${vars:roots}/**`, which crunes fills in once for each root. They need crunes 0.15 or later.
 
 **A root of `"."` is the exception.** The plugin searches it as `**/*.md`, so it also needs `"allow+": ["fs.glob:**/*.md"]` in the entry's `run.permissions`.
 
-**A project that declares its own `allow` still replaces the plugin's grants**, and then has to list a pair for every root. Remove that list, or write it as `allow+`.
+**A project that declares its own `allow` still replaces the plugin's grants**, and then has to list all three for every root. Remove that list, or write it as `allow+`.
 
 A root whose grants are missing does not fail the command. It is reported in `list` output as a named problem, so an incomplete allow list looks like this rather than like silence:
 

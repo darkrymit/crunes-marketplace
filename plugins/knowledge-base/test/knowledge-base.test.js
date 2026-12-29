@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -104,6 +104,100 @@ describe('knowledge-base (E2E isolate)', () => {
       }
       assert.match(pages.find(p => p.reference === 'knowledge-base/recipes/begin').text, /folders of this project: `docs\/knowledge-bases`/)
       assert.match(pages.find(p => p.reference === 'knowledge-base/recipes/links').text, /knowledge-base broken --all/)
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+
+  it('writes a page and a folder that its own checks find nothing wrong with', () => {
+    const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../.crunes-package/manifest.json'), 'utf8'))
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crunes-knowledge-base-write-'))
+    const cli = fs.existsSync(localCrunesCli) ? localCrunesCli : fileURLToPath(import.meta.resolve('@darkrymit/crunes-cli'))
+    const run = (input, ...args) => { const r = spawnSync(process.execPath, [cli, '-p', 'run', 'knowledge-base', ...args], { cwd: tmp, encoding: 'utf8', input }); return { failed: r.status !== 0, text: r.stdout + r.stderr } }
+    const base = path.join(tmp, 'docs/knowledge-bases/app')
+    const text = file => fs.readFileSync(path.join(base, file), 'utf8')
+    const files = () => fs.readdirSync(base, { recursive: true }).sort().map(f => `${f} ${fs.statSync(path.join(base, f)).isFile() ? text(f) : ''}`)
+    try {
+      fs.cpSync(srcDir, path.join(tmp, '.crunes', 'runes', 'knowledge-base'), { recursive: true })
+      fs.writeFileSync(path.join(tmp, '.crunes/config.json'), JSON.stringify({ runes: { 'knowledge-base': { vars: manifest.runes['knowledge-base'].vars, run: { command: '.crunes/runes/knowledge-base/index.rune.js', permissions: asProjectRune(manifest) } } } }))
+      fs.mkdirSync(base, { recursive: true })
+      fs.writeFileSync(path.join(base, 'README.md'), 'For people.\n')
+      fs.writeFileSync(path.join(base, 'index.md'), '---\nknowledge_base: app\n---\n# App\n\nThe app.\n\n## About this knowledge base\n\n* [README](README.md) - For people.\n')
+
+      const kept = files()
+      for (const [input, args, says] of [
+        ['x', ['new', 'app/auth/decisions', 'Sessions', '--description', 'x'], /no folder app\/auth\. Make it first:\s+crunes run knowledge-base new-folder app\/auth /],
+        ['', ['new-folder', 'app/auth/decisions', 'Decisions', '--description', 'x'], /no folder app\/auth\. Make it first/],
+        ['', ['new', 'app'], /a title[\s\S]*--description[\s\S]*the text/], ['', ['new-folder', 'app/Two Words'], /small letters[\s\S]*a title[\s\S]*--description/],
+        ['x', ['new', 'app', 'Index', '--description', 'x'], /meaning of its own/], ['x', ['new', 'app', 'Привіт', '--description', 'x'], /a letter from a to z/],
+        ['x', ['new', 'moon', 'X', '--description', 'x'], /not found\. Known bundles: app/], ['', ['new-folder', 'app', 'X', '--description', 'x'], /names no folder/],
+      ]) { const r = run(input, ...args); assert.ok(r.failed && says.test(r.text), args.join(' ') + r.text) }
+      assert.deepEqual(files(), kept)
+
+      const ok = r => { assert.equal(r.failed, false, r.text); return r.text }
+      ok(run('', 'new-folder', 'app/auth', 'Sign-in', '--description', 'How people sign in.'))
+      ok(run('', 'new-folder', 'app/auth/decisions', 'Decisions', '--description', 'Why it works this way.'))
+      assert.match(ok(run('Ends `daily`: "always" $now.\n\n## Why\n\nA shared computer.', 'new', 'app/auth/decisions', 'Sessions: one day', '--description', 'Why: they end.', '--tags', 'Auth, #login')), /app\/auth\/decisions\/sessions-one-day /)
+      assert.equal(text('auth/decisions/sessions-one-day.md'), '---\ntype: decision\ntitle: "Sessions: one day"\ndescription: "Why: they end."\ntags: [auth, login]\n---\n# Sessions: one day\n\nEnds `daily`: "always" $now.\n\n## Why\n\nA shared computer.\n')
+      assert.equal(text('auth/decisions/index.md'), '# Decisions\n\nWhy it works this way.\n\n* [Sessions: one day](/auth/decisions/sessions-one-day.md) - Why: they end.\n')
+      ok(run('# Overview\n\nAll of it.', 'new', 'app/auth', 'Overview', '--description', 'The whole.'))
+      assert.equal(text('auth/index.md'), '# Sign-in\n\nHow people sign in.\n\n* [Overview](/auth/overview.md) - The whole.\n* [Decisions](/auth/decisions/) - Why it works this way.\n')
+      assert.match(text('auth/overview.md'), /^---\ntype: page\n[\s\S]*---\n# Overview\n\nAll of it\.\n$/)
+      ok(run('x', 'new', 'docs/knowledge-bases/app', 'Start', '--description', 'Where to begin.'))
+      ok(run('', 'new-folder', 'app/specs', 'Specs', '--description', 'Facts.'))
+      assert.equal(text('index.md'), '---\nknowledge_base: app\n---\n# App\n\nThe app.\n\n## Categories\n\n* [Sign-in](/auth/) - How people sign in.\n* [Specs](/specs/) - Facts.\n\n## Documents\n\n* [Start](/start.md) - Where to begin.\n\n## About this knowledge base\n\n* [README](README.md) - For people.\n')
+      assert.match(run('x', 'new', 'app', 'Start!', '--description', 'x').text, /app\/start is there already/)
+      assert.match(run('', 'new-folder', 'app/specs', 'Specs', '--description', 'x').text, /app\/specs is there already/)
+      for (const check of ['broken', 'dead']) ok(run('', check, '--all'))
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+
+  it('makes a knowledge base with the rules of the layout, as an installed plugin', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crunes-knowledge-base-init-'))
+    const plugin = path.resolve(__dirname, '..')
+    const cli = fs.existsSync(localCrunesCli) ? localCrunesCli : fileURLToPath(import.meta.resolve('@darkrymit/crunes-cli'))
+    const env = { ...process.env, CRUNES_STORE: path.join(tmp, 'store'), CRUNES_NO_GLOBAL: '1' }
+    const run = (input, ...args) => { const r = spawnSync(process.execPath, [cli, '-p', 'run', 'knowledge-base', ...args], { cwd: tmp, encoding: 'utf8', input, env }); return { failed: r.status !== 0, text: r.stdout + r.stderr } }
+    const place = path.join(tmp, 'docs/knowledge-bases')
+    const text = file => fs.readFileSync(path.join(place, file), 'utf8')
+    const config = more => fs.writeFileSync(path.join(tmp, '.crunes/config.json'), JSON.stringify({ plugins: { 'crunes@knowledge-base': true }, ...more }))
+    try {
+      fs.mkdirSync(path.join(tmp, '.crunes'), { recursive: true }); fs.mkdirSync(path.join(tmp, 'store'))
+      config({})
+      fs.writeFileSync(path.join(tmp, 'store/packages.json'), JSON.stringify({ format: '1', plugins: { 'crunes@knowledge-base': { version: '0', path: plugin } }, libraries: {} }))
+      const ok = r => { assert.equal(r.failed, false, r.text); return r.text }
+
+      assert.match(run('', 'init', 'Two Words').text, /small letters[\s\S]*a title[\s\S]*--description/)
+      assert.equal(fs.existsSync(place), false)
+      ok(run('', 'init', 'app', 'The app', '--description', 'How the $& app works.'))
+      const files = dir => fs.readdirSync(path.join(place, dir), { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith('.md')).sort()
+      assert.deepEqual(files('.'), ['AGENTS.md', 'README.md', 'app/AGENTS.md', 'app/README.md', 'app/index.md', 'app/specs/index.md', 'app/specs/knowledge-base.md', 'index.md'])
+      for (const f of files('.').filter(f => !f.includes('specs/'))) assert.doesNotMatch(text(f), /<name>|<What/, f)
+      assert.match(text('app/README.md'), /^# Knowledge base: app\nHow the \$& app works\. \[index\.md\]/)
+      assert.equal(text('index.md'), '# Knowledge bases\n\n* [The app](app/index.md) - How the $& app works.\n')
+
+      const layout = fs.readFileSync(path.join(plugin, 'docs/specs/layout.md'), 'utf8').replaceAll('\r\n', '\n')
+      const copy = text('app/specs/knowledge-base.md')
+      const headings = t => t.replace(/```[\s\S]*?```/g, '').match(/^#+ .*$/gm)
+      assert.deepEqual(headings(copy), [...headings(layout), '## Registered extensions'])
+      assert.equal(copy.match(/^<!--/gm).length, 1)
+      const strong = t => t.match(/^\*\*(?:OKF|KB|EXT).*$/gm)
+      assert.deepEqual(strong(copy), strong(layout))
+
+      for (const check of ['broken', 'dead']) ok(run('', check, '--all'))
+      ok(run('', 'new-folder', 'app/decisions', 'Decisions', '--description', 'Why.'))
+      ok(run('x', 'new', 'app/decisions', 'First', '--description', 'x'))
+      ok(run('', 'init', 'other', 'Other', '--description', 'Another.'))
+      assert.match(text('index.md'), /\(app\/index\.md\).*\n\* \[Other\]\(other\/index\.md\) - Another\.\n$/)
+      for (const check of ['broken', 'dead']) ok(run('', check, '--all'))
+      assert.match(run('', 'init', 'app', 'x', '--description', 'x').text, /app is there already/)
+
+      config({ runes: { 'crunes@knowledge-base:knowledge-base': { vars: { roots: ['docs/knowledge-bases', 'engine/docs'] } } } })
+      assert.match(run('', 'init', 'engine', 'Engine', '--description', 'x').text, /--at, one of the folders in `roots`: docs\/knowledge-bases, engine\/docs/)
+      ok(run('', 'init', 'engine', 'Engine', '--description', 'x', '--at', 'engine/docs/'))
+      assert.ok(fs.existsSync(path.join(tmp, 'engine/docs/engine/specs/knowledge-base.md')))
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true })
     }

@@ -1,5 +1,6 @@
 import { vars, fs, yaml, md, section, rune } from '@utils'
 import { fill } from './template.js'
+import { writing } from './write.js'
 
 /* ---------- frontmatter ---------- */
 
@@ -480,6 +481,8 @@ async function search(args, bundles) {
   return section.create('search', { type: 'markdown', content: hits.length ? `${hits.length} found\n\n${hits.join('\n')}` : `Nothing holds all of: ${words.join(', ')}` }, { title: 'search' })
 }
 
+const { init, newPage, newFolder } = writing({ resolveRef, linksIn, isDocument, dirOf })
+
 /* ---------- rune ---------- */
 
 export function args(b) {
@@ -493,6 +496,17 @@ export function args(b) {
     })
     .command('search', 'Documents that hold all the words, in their text, title, description or tags', c => {
       c.positional('[name]', 'Knowledge base to look in; left out with --all').positional('[words...]', 'Words').option('--all', 'In every knowledge base', false)
+    })
+    .command('init', 'Make a knowledge base, with its own copy of the rules', c => {
+      c.positional('<name>', 'Its name, usually that of the project, in small letters').positional('[title]', 'A few words').option('--description <text>', 'One sentence on what it is about')
+        .option('--at <folder>', 'Which of the folders in the setting roots, when there are several')
+    })
+    .command('new', "Write a page. Its text comes on standard input, best from <<'END' with a word the text does not have", c => {
+      c.positional('<folder>', '<name>/<folder>, or only <name> for the top').positional('[title]', 'A few words, which become its name')
+        .option('--description <text>', 'One sentence on what it answers').option('--tags <tags>', 'Separated by commas')
+    })
+    .command('new-folder', 'Make one folder with its index', c => {
+      c.positional('<folder>', '<name>/<folder>; the one above it has to be there').positional('[title]', 'A few words').option('--description <text>', 'One sentence on what is in it')
     })
     .command('broken', 'Find links that lead nowhere', c => {
       c.positional('[refs...]', 'Documents, folders or knowledge bases').option('--all', 'Every knowledge base', false)
@@ -622,6 +636,15 @@ export async function run(args) {
 
     case 'search':
       return [await search(args, bundles), ...unread(problems)]
+
+    case 'init':
+      return init(args, bundles)
+
+    case 'new':
+      return newPage(args, bundles)
+
+    case 'new-folder':
+      return newFolder(args, bundles)
 
     case 'broken':
       return [...await Promise.all(scope('broken', args, bundles).map(({ bundle, asked }) => broken(bundle, asked, bundles))), ...unread(problems)]

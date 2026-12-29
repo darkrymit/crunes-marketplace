@@ -9,6 +9,12 @@ knowledge_base_template: mustache
 
 `crunes run knowledge-base` looks in these folders of this project: {{#rune.knowledge-base.vars.roots}}`{{.}}` {{/rune.knowledge-base.vars.roots}}
 
+With the tool one command does the first and the last step below, and writes a `README.md` and an `AGENTS.md` as well:
+
+```bash
+crunes run knowledge-base init shop "Shop" --description "What the shop is and how it works."
+```
+
 ## 1. Make it known
 
 A knowledge base is a folder whose `index.md` gives it a name. Every reference starts with that name.
@@ -53,6 +59,15 @@ An order is open, paid or cancelled.
 What others rely on.
 
 * [Orders](/specs/orders.md) - What an order holds and which states it goes through.
+```
+
+With the tool, one command each does the same, and the second also writes the line into the index:
+
+```bash
+crunes run knowledge-base new-folder shop/specs "Specifications" --description "What others rely on."
+crunes run knowledge-base new shop/specs "Orders" --description "What an order holds and which states it goes through." <<'END'
+An order is open, paid or cancelled.
+END
 ```
 
 ## 3. Look at it

@@ -8,7 +8,7 @@ resource: plugins/knowledge-base/
 
 # knowledge-base
 
-Queries knowledge bundles: which exist, what is in one, and the text of a document. It is what reads this project's own bundles, including this one.
+Queries knowledge bundles: which exist, what is in one, and the text of a document. It also makes a knowledge base, a folder or a page. It is what reads this project's own bundles, including this one.
 
 Ships with a single root, `docs/knowledge-bases`, and grants that follow the configured roots.
 
@@ -26,7 +26,7 @@ The plugin's own grants are written with `${vars:roots}`, which crunes fills in 
 
 Configuring roots turns that constraint into an explicit, auditable list. It also means **a bundle nobody registered is invisible rather than broken**: the files are there and the rune does not know about them. Registration and authorship are two separate acts, and forgetting the second is the most common way a new bundle appears to do nothing.
 
-A project that writes a plain `allow` for this rune [replaces those grants](/gotchas/allow-replaces.md), and then has to list a pair for every root itself.
+A project that writes a plain `allow` for this rune [replaces those grants](/gotchas/allow-replaces.md), and then has to list all three for every root itself.
 
 ## Templates
 
@@ -37,6 +37,10 @@ A document with `knowledge_base_template: mustache` is filled in from `values.js
 ## Its own knowledge
 
 `docs/` ships with the plugin and is read with `crunes docs`: what a knowledge base is for, recipes, and the layout, which each project copies. The copy of this one, with its additions, is [in the umbrella](knowledge-base:crunes/specs/knowledge-base.md). Because it is copied, the layout links to no other page; a test checks that.
+
+## Writing
+
+`init` makes a knowledge base. It takes the templates and the rules from `docs/specs/layout.md` when it runs, so the code has no second copy of them; it reads that page as `@plugin/`, so it works only in the installed plugin. `new` makes a page and `new-folder` one folder, each with its line in the index above. A folder needs a sentence of its own, so `new` does not make one on the way: it stops, and the commands are chained. There is none that changes a page.
 
 ## Checks
 
