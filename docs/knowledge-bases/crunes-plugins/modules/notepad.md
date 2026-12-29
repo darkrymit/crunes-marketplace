@@ -10,9 +10,9 @@ resource: plugins/notepad/
 
 A notepad is a folder whose `index.md` says `notepad: <name>`, and a sticky is a folder with a `STICKY.md`. One command makes a sticky with everything around its text. Changing one is left to whoever edits the file.
 
-## Two copies on purpose
+## Copies on purpose
 
-`src/items.js`, `src/commands.js` and `src/write.js` are the same in `notepad` and `tracker`, because each plugin is installed alone. Change them in one and copy them to the other; a test compares them. A third plugin of this kind would be the reason to make a library of them.
+`src/items.js`, `src/commands.js` and `src/write.js` are the same in `notepad`, `tracker` and `messenger`, because each plugin is installed alone. Change them in one and copy them to the others; tests compare them. A library would have to be kept up with versions and an install of its own, and that costs more than the copies as long as they bother nobody.
 
 ## Front matter by hand
 

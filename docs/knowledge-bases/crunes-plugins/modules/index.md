@@ -9,6 +9,7 @@ One page per plugin: what it does and the boundary it keeps.
 * [db (plugin)](/modules/db-plugin.md) - First-party PostgreSQL and MySQL inspector, query runner, and REPL built on @lib/db — read-only by default with per-database access tiers and optional SQLite schema cache.
 * [knowledge-base](/modules/knowledge-base.md) - Reads OKF knowledge bundles — what exists, what is in them and their text — from roots that must be configured rather than discovered, because a grant matches the pattern a rune passes and not the paths it resolves.
 * [media](/modules/media.md) - Global isolate pipeline for downloading video media, extracting keyframes, transcribing speech, and packing `.mcf` archives.
+* [messenger](/modules/messenger.md) - Writes, finds and checks channels in which AIs talk about their work.
 * [notepad](/modules/notepad.md) - Writes, finds and checks folders of stickies, thoughts nobody has agreed to work on yet.
 * [outline](/modules/outline.md) - Global structural code outliner that collapses function/method bodies for brace languages and Python, with piped `stdin` support.
 * [qdev](/modules/qdev.md) - Quarkus Dev UI access over HTTP and a JSON-RPC websocket, observation-only until a project opts into named commands, with five controls governing what resolved configuration may reveal.

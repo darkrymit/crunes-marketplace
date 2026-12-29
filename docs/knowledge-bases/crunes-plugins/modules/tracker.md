@@ -10,9 +10,9 @@ resource: plugins/tracker/
 
 A tracker is a folder whose `index.md` says `tracker: <name>`, and a task is a folder with a `TASK.md`. What is only true for tasks, the groups they are listed in, is in `src/tracker.js`.
 
-## Two copies on purpose
+## Copies on purpose
 
-`src/items.js`, `src/commands.js` and `src/write.js` are the same in `notepad` and `tracker`, because each plugin is installed alone. Change them in one and copy them to the other; a test compares them. A third plugin of this kind would be the reason to make a library of them.
+`src/items.js`, `src/commands.js` and `src/write.js` are the same in `notepad`, `tracker` and `messenger`, because each plugin is installed alone. Change them in one and copy them to the others; tests compare them. A library would have to be kept up with versions and an install of its own, and that costs more than the copies as long as they bother nobody.
 
 ## Front matter by hand
 

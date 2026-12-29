@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { fileSpec, fileLine, frontMatter, parseItem, nameIn, itemLine, namedFiles, brokenNames, brokenLines, itemFaults, listedItems, listFaults, matches, pick, statusFaults, folderName, header, withStatus, addLine, removeLine } from '../src/items.js'
+import { fileSpec, fileLine, frontMatter, parseItem, nameIn, itemLine, namedFiles, brokenNames, brokenLines, itemFaults, listedItems, listFaults, matches, statusFaults, folderName, header, withStatus, addLine, removeLine } from '../src/items.js'
 
 const MAIN = 'TASK.md'
 const whole = (more = {}) => ({ id: '2026-01-01-0900-a', title: 'A', description: 'About a.', status: 'open', tags: [], body: 'x', files: ['TASK.md', 'index.md'], list: '* [TASK.md](TASK.md)', ...more })
@@ -52,11 +52,8 @@ describe('items.js', () => {
     assert.match(listFaults(itemLine({ ...s, title: 'Old' }, MAIN), [s], MAIN)[0], /no longer says the same/)
   })
 
-  it('searches for all words, and picks by a part of the folder name', () => {
+  it('searches for all words', () => {
     assert.ok(matches(whole({ title: 'Late Parcels' }), ['late', 'NINE'], ['nine minutes']) && !matches(whole(), ['late']))
-    const two = [whole({ id: '2026-01-01-0900-late-parcels' }), whole({ id: '2026-01-02-0900-late-trains' })]
-    assert.deepEqual([pick(two, 'parcels').length, pick(two, 'late').length, pick(two, 'moon').length, pick(two, '').length], [1, 2, 0, 0])
-    assert.equal(pick(two, 'notes/trackers/shop/tasks/2026-01-02-0900-late-trains/TASK.md')[0], two[1])
   })
 
   it('takes a file, a new path and a description apart', () => {
@@ -85,6 +82,7 @@ describe('items.js', () => {
   it('names a folder after the time here and the first words', () => {
     const now = new Date(2026, 0, 2, 3, 4)
     assert.equal(folderName(now, "Don't lose: the Größe of café!", 'task'), '2026-01-02-0304-dont-lose-the-grosse-of-cafe')
+    assert.equal(folderName(new Date(2026, 0, 2, 3, 4, 5), 'A b', 'task', true), '2026-01-02-030405-a-b')
     assert.equal(folderName(now, 'Привіт', 'task'), '2026-01-02-0304-task')
     assert.ok(folderName(now, 'x'.repeat(200), 'task').length < 60)
   })

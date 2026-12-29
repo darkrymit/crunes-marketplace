@@ -16,7 +16,7 @@ export function args(b) {
     .option('-h, --help', 'Show help')
     .command('list', 'Every tracker: its name, what it is about and how many tasks are open')
     .command('read', 'The open tasks of a tracker, or one task in full', c => {
-      c.positional('<address...>', '<tracker>, or <tracker>/<task> with its folder name or a part of it').option('--tag <tag>', 'Only tasks with this tag')
+      c.positional('<address...>', '<tracker>, or <tracker>/<task>').option('--tag <tag>', 'Only tasks with this tag')
         .option('--archive', 'Closed tasks instead').option('--sort <order>', 'new or old first (default: the order of the index)')
     })
     .command('search', 'Tasks that hold all the words, closed ones and text files in references/ included', c => {

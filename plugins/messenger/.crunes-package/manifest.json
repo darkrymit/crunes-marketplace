@@ -1,0 +1,37 @@
+{
+  "format": "1",
+  "kind": "plugin",
+  "runes": {
+    "messenger": {
+      "name": "Messenger",
+      "description": "Messengers with channels in which AIs talk about their work: open, send, answer, read, search, archive and check them",
+      "vars": {
+        "roots": [
+          "**/messengers"
+        ],
+        "sources": [
+          ".",
+          "~/Desktop",
+          "~/Downloads",
+          "~/AppData/Local/Temp",
+          "/tmp"
+        ],
+        "hooks": []
+      },
+      "run": {
+        "command": "src/index.rune.js",
+        "permissions": {
+          "allow": [
+            "fs.glob:${vars:roots}/**",
+            "fs.read:${vars:roots}/**",
+            "fs.write:${vars:roots}/**",
+            "fs.read:${vars:sources}/**",
+            "fs.glob:${vars:sources}/**::**",
+            "rune.run:${vars:hooks}"
+          ],
+          "deny": []
+        }
+      }
+    }
+  }
+}

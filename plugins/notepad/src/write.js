@@ -1,5 +1,5 @@
 import { fs, md, os, rune, stdin, vars } from '@utils'
-import { addLine, fileLine, fileSpec, folderName, header, inside, itemLine, leadsTo, removeLine, withStatus, STATUSES, cleanTag } from './items.js'
+import { addLine, fileLine, fileSpec, folderName, titleWords, header, inside, itemLine, leadsTo, removeLine, withStatus, STATUSES, cleanTag } from './items.js'
 
 const heading = status => status[0].toUpperCase() + status.slice(1)
 const oneLine = value => String(value ?? '').replace(/\s+/g, ' ').trim()
@@ -28,10 +28,11 @@ async function tell(event, dir, { title, description, status, tags }) {
 
 /**
  * The commands that write, for one kind of folder. `kind` is what `commands` takes, with `templates`: the
- * files that the place, a named folder and an item begin with. `reader` is what `commands` gives.
+ * files that the place, a named folder and an item begin with. With `plain` the folder of an item is called by its title
+ * alone, without the time. `reader` is what `commands` gives.
  */
 export function writing(kind, { find, chosen, resolve, resolved }) {
-  const { key, main, items: open, one, groups, templates } = kind
+  const { key, main, items: open, one, groups, templates, plain } = kind
   const archive = `${open}-archive`
 
   /** The folder a new item goes to. */
@@ -143,18 +144,19 @@ export function writing(kind, { find, chosen, resolve, resolved }) {
     let b
     let nowhere = []
     try { b = await target(parsed[key]) } catch (e) { nowhere = [e.message.replace(/\n- /g, '\n  - ')] }
+    const names = b ? b.files.flatMap(folders) : []
+    const wanted = plain ? titleWords(s.title) : folderName(new Date(), s.title, one)
     const missing = [
       ...nowhere,
-      ...(s.title ? [] : ['a title']),
+      ...(!s.title ? ['a title'] : !wanted ? ['a title with a letter from a to z or a number, for the name of the folder'] : plain && names.includes(wanted) ? [`another title: ${b.name}/${wanted} is there already`] : []),
       ...(s.description ? [] : ['--description, one sentence']),
       ...(s.body ? [] : ['the text, on standard input: … <<\'END\'']),
       ...(STATUSES.open.includes(s.status) ? [] : [`a --status out of ${STATUSES.open.join(', ')}; "${s.status}" is none`]),
       ...wrong,
     ]
     if (missing.length) throw new Error(`Nothing was written. Still needed:\n${missing.map(m => `- ${m}`).join('\n')}`)
-    const wanted = folderName(new Date(), s.title, one)
     s.id = wanted
-    for (let n = 2; b.files.some(f => folders(f).includes(s.id)); n++) s.id = `${wanted}-${n}`
+    for (let n = 2; names.includes(s.id); n++) s.id = `${wanted}-${n}`
     const dir = `${b.dir}/${open}/${s.id}`
     await tell(`before_create_${one}`, dir, s)
     const file = `${b.dir}/${open}/index.md`
@@ -196,5 +198,5 @@ export function writing(kind, { find, chosen, resolve, resolved }) {
     return `${md.code(next.status)}: ${dir}/`
   }
 
-  return { init, new: create, add, archive: p => move(p, true), restore: p => move(p, false) }
+  return { bring, init, new: create, add, archive: p => move(p, true), restore: p => move(p, false) }
 }

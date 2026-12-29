@@ -79,7 +79,7 @@ describe('knowledge-base (E2E isolate)', () => {
   it('finds nothing wrong in the pages that plugins ship, and crunes docs can show them', () => {
     const plugins = path.resolve(__dirname, '../..')
     const withPages = fs.readdirSync(plugins).filter(name => fs.existsSync(path.join(plugins, name, 'docs/index.md')))
-    assert.ok(['knowledge-base', 'notepad', 'tracker'].every(name => withPages.includes(name)))
+    assert.ok(['knowledge-base', 'messenger', 'notepad', 'tracker'].every(name => withPages.includes(name)))
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crunes-knowledge-base-docs-'))
     const env = { ...process.env, CRUNES_STORE: path.join(tmp, 'store'), CRUNES_NO_GLOBAL: '1' }
     const cli = fs.existsSync(localCrunesCli) ? localCrunesCli : fileURLToPath(import.meta.resolve('@darkrymit/crunes-cli'))
@@ -112,7 +112,7 @@ describe('knowledge-base (E2E isolate)', () => {
 
   it('keeps every layout free of links to other pages, because projects copy it', () => {
     const plugins = path.resolve(__dirname, '../..')
-    for (const name of ['knowledge-base', 'notepad', 'tracker']) {
+    for (const name of ['knowledge-base', 'messenger', 'notepad', 'tracker']) {
       const text = fs.readFileSync(path.join(plugins, name, 'docs/specs/layout.md'), 'utf8').replace(/~~~[\s\S]*?~~~|```[\s\S]*?```|`[^`\n]*`/g, '')
       assert.deepEqual(text.match(/\]\((?!https?:)[^)]*\)/g) ?? [], [], name)
     }

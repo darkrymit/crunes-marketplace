@@ -15,7 +15,7 @@ export function args(b) {
     .option('-h, --help', 'Show help')
     .command('list', 'Every notepad: its name, what it is about and how many stickies are open')
     .command('read', 'The open stickies of a notepad, or one sticky in full', c => {
-      c.positional('<address...>', '<notepad>, or <notepad>/<sticky> with its folder name or a part of it').option('--tag <tag>', 'Only stickies with this tag')
+      c.positional('<address...>', '<notepad>, or <notepad>/<sticky>').option('--tag <tag>', 'Only stickies with this tag')
         .option('--archive', 'Archived stickies instead').option('--sort <order>', 'new or old first (default: the order of the index)')
     })
     .command('search', 'Stickies that hold all the words, archived ones and text files in references/ included', c => {

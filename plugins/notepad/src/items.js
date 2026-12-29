@@ -142,14 +142,6 @@ export function matches(s, words, texts = []) {
   return words.every(w => all.includes(w.toLowerCase()))
 }
 
-/** The items meant by a folder name or a part of it. */
-export function pick(items, ref) {
-  const want = String(ref ?? '').trim().replace(/\\/g, '/').replace(/\/(?:[A-Z]+\.md)?$/, '').split('/').pop().toLowerCase()
-  if (!want) return []
-  const exact = items.filter(s => s.id.toLowerCase() === want)
-  return exact.length ? exact : items.filter(s => s.id.toLowerCase().includes(want))
-}
-
 /** Where the status of an item does not fit the folder it lies in. */
 export function statusFaults({ status }, archived) {
   const all = [...STATUSES.open, ...STATUSES.closed]
@@ -159,13 +151,18 @@ export function statusFaults({ status }, archived) {
   return []
 }
 
-/** `2026-12-28-1912-late-parcels`: the time here, and the first words of the title. */
-export function folderName(now, title, fallback) {
-  const two = n => String(n).padStart(2, '0')
+/** The first words of a title as a folder can be called, or nothing when it has no letter from a to z and no number. */
+export function titleWords(title) {
   const words = title.normalize('NFKD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase().replaceAll('ß', 'ss').split(/[^a-z0-9]+/).filter(Boolean)
   let short = ''
   for (const w of words.slice(0, 6)) { if (short && short.length + w.length >= 40) break; short += (short ? '-' : '') + w.slice(0, 40) }
-  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}-${short || fallback}`
+  return short
+}
+
+/** `2026-12-28-1912-late-parcels`: the time here, to the second if wanted, and the first words of the title. */
+export function folderName(now, title, fallback, seconds) {
+  const two = n => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}${seconds ? two(now.getSeconds()) : ''}-${titleWords(title) || fallback}`
 }
 
 /** `[<new path>=]<file>[: <description>]`, or `<folder>/=: <description>` without a file. A colon with a space after it cannot stand in a Windows path. */
@@ -186,8 +183,8 @@ export const fileLine = (path, isFolder, description) => {
 /** A value as YAML reads it back unchanged. */
 const yaml = v => (/^[\p{L}\p{N}(][^\n]*$/u.test(v) && !/: |:$| #|^(?:true|false|null|yes|no|on|off|~)$|^[\d.+-]+$/i.test(v) ? v : JSON.stringify(v))
 
-/** The front matter of a new item, up to where its text begins. */
-export const header = s => `---\ntitle: ${yaml(s.title)}\ndescription: ${yaml(s.description)}\nstatus: ${s.status}\n${s.tags.length ? `tags: [${s.tags.map(yaml).join(', ')}]\n` : ''}---\n`
+/** The front matter of a new item, up to where its text begins. `field` is the one that is neither title, description nor tags. */
+export const header = (s, field = 'status') => `---\ntitle: ${yaml(s.title)}\ndescription: ${yaml(s.description)}\n${field}: ${s[field]}\n${s.tags.length ? `tags: [${s.tags.map(yaml).join(', ')}]\n` : ''}---\n`
 
 /** The text of an item with another status in its front matter, and nothing else changed. */
 export function withStatus(raw, status) {

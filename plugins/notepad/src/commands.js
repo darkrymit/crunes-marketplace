@@ -1,5 +1,5 @@
 import { fs, md, vars } from '@utils'
-import { nameIn, parseItem, brokenNames, brokenLines, itemFaults, statusFaults, leadsTo, listedItems, listFaults, extraFiles, newestFirst, cleanTag, matches, pick, OWN } from './items.js'
+import { nameIn, parseItem, brokenNames, brokenLines, itemFaults, statusFaults, leadsTo, listedItems, listFaults, extraFiles, newestFirst, cleanTag, matches, OWN } from './items.js'
 
 const TEXT_FILE = /^references\/.*\.(md|txt|log|csv|json|ya?ml|html?|xml)$/i
 const MAX_SEARCHED = 500_000
@@ -15,10 +15,16 @@ const unseen = problems => (problems.length ? `\n\nCould not look into:\n${probl
  * - `main`, `items`: the main file of an item, and the folder open items lie in; closed ones lie in `<items>-archive`
  * - `one`, `note`: the word for a single item, and what is said above one that is read
  * - `groups(items)`: headings with their items, for open ones read in the order of their index
+ * Some kinds hold more folders in an item, such as the messages of a channel:
+ * - `inner`: the folder they lie in, which is not listed among the files of the item
+ * - `more(s)`: what is said about them where the item is listed
+ * - `show(s, rest, parsed, text)`: the item with them, or the one that `rest`, the end of the address, means
+ * - `within(s, words)`: those that hold the words
+ * - `faults(s)`: `{ broken, dead }`, what is wrong with them
  * `find` and `chosen` come along for the commands that write.
  */
 export function commands(kind) {
-  const { key, main, items: open, one, note, groups } = kind
+  const { key, main, items: open, one, note, groups, inner, more = () => '', show, within, faults: inside } = kind
   const folders = [open, `${open}-archive`]
   const title = s => `${s.title || s.id}`
 
@@ -31,8 +37,10 @@ export function commands(kind) {
     for (const root of roots) {
       let files
       try { files = (await fs.glob(`${root}/**`, { ignore: ['**/node_modules/**'] })).map(f => f.replace(/\\/g, '/')).sort() } catch (e) { problems.push(`${root}/**: ${e?.message ?? e}`); continue }
-      for (const file of files.filter(f => f.endsWith('/index.md') && !/\/(?:references|assets)\//.test(f))) {
+      // The upper ones first: nothing below a folder that was found is another one, and it can hold very many files.
+      for (const file of files.filter(f => f.endsWith('/index.md') && !/\/(?:references|assets)\//.test(f)).sort((a, b) => a.split('/').length - b.split('/').length)) {
         const dir = parent(file)
+        if ([...found.keys()].some(d => dir.startsWith(`${d}/`))) continue
         const index = await fs.read(file)
         const name = nameIn(index, key)
         if (!name || found.has(dir)) continue
@@ -43,7 +51,7 @@ export function commands(kind) {
         if (place === `${key}s` || place.endsWith(`/${key}s`) || files.includes(`${place}/index.md`)) places.set(place, under(files, place))
       }
     }
-    return { all: [...found.values()], places, problems, roots }
+    return { all: [...found.values()].sort((a, b) => (a.dir < b.dir ? -1 : 1)), places, problems, roots }
   }
 
   /** The open or the archived items of one folder, in the order of their index; what it does not list comes last. */
@@ -80,13 +88,13 @@ export function commands(kind) {
   function entry(s, status) {
     return [
       `- **${title(s)}**${s.description ? ` - ${s.description}` : ''}`,
-      `  ${md.code(address(s))}${status && s.status ? ` · ${s.status}` : ''}${s.tags.length ? ` · #${s.tags.join(' #')}` : ''}`,
+      `  ${md.code(address(s))}${status && s.status ? ` · ${s.status}` : ''}${s.tags.length ? ` · #${s.tags.join(' #')}` : ''}${more(s)}`,
     ].join('\n')
   }
 
   const everyItem = all => all.flatMap(b => b.parts.flatMap(p => p.items))
 
-  /** What an address means: `{ b }` for a whole folder, `{ b, s }` for one item. It is `<name>`, `<name>/<item>` with the item's folder name or a part of it, or a path as a search prints it. */
+  /** What an address means: `{ b }` for a whole folder, `{ b, s }` for one item. It is `<name>`, `<name>/<item>` with the whole name of the item's folder, or a path as a search prints it. */
   function resolve(all, ref) {
     const want = String(ref).trim().replace(/\\/g, '/').replace(/^\.\//, '').replace(/(\.md):\d+(:.*)?$/, '$1').replace(/\/+$/, '')
     const at = [...all].sort((a, b) => b.dir.length - a.dir.length).find(b => `/${want}/`.includes(`/${b.dir}/`))
@@ -98,10 +106,8 @@ export function commands(kind) {
     const rest = at ? `/${want}/`.split(`/${b.dir}/`)[1].split('/').filter(Boolean) : more
     if (folders.includes(rest[0])) rest.shift()
     if (!rest.length || rest[0] === 'index.md') return { b }
-    const fit = pick(everyItem([b]), rest[0])
-    if (fit.length === 1) return { b, s: fit[0] }
-    if (fit.length) return { error: `${ref}: ${fit.length} fit. Use one of:\n${fit.map(s => `- ${address(s)}  ${title(s)}${s.archived ? ' (archived)' : ''}`).join('\n')}` }
-    return { error: `${ref}: no ${one} in ${b.name} has that in its name.` }
+    const s = everyItem([b]).find(s => s.id === rest[0])
+    return s ? { b, s, rest: rest.slice(1) } : { error: `${ref}: no ${one} in ${b.name} is called ${rest[0]}. See: crunes run ${key} read ${b.name}` }
   }
 
   /** All addresses at once, or an error that says everything that is wrong with them. */
@@ -135,7 +141,7 @@ export function commands(kind) {
   }
 
   function readItem(s) {
-    const files = extraFiles(s.files, main)
+    const files = extraFiles(s.files, main).filter(f => !inner || !f.startsWith(`${inner}/`))
     return [`## ${address(s)}`, `_${note}_`, '', s.raw.trim(), '', `Folder: ${s.dir}/`, ...(files.length ? [`Files: ${files.map(f => md.code(f)).join(', ')}`] : [])].join('\n')
   }
 
@@ -146,8 +152,9 @@ export function commands(kind) {
     if (sort && !['new', 'old'].includes(sort)) throw new Error(`--sort takes new or old, not "${sort}".`)
     const hits = resolved(all, parsed.address, problems)
     const single = hits.find(h => h.s)
-    if (single && (archive || sort || tag)) throw new Error(`--archive, --sort and --tag are for a whole ${key}, and ${address(single.s)} is one ${one}.`)
-    return hits.map(({ b, s }) => (s ? readItem(s) : readBox(b, { archive, tag, sort }))).join('\n\n') + unseen(problems)
+    if (single && (archive || sort || (tag && !show))) throw new Error(`${archive ? '--archive' : sort ? '--sort' : '--tag'} is for a whole ${key}, and ${address(single.s)} is one ${one}.`)
+    const texts = await Promise.all(hits.map(({ b, s, rest }) => (!s ? readBox(b, { archive, tag, sort }) : show ? show(s, rest, parsed, readItem(s)) : readItem(s))))
+    return texts.join('\n\n') + unseen(problems)
   }
 
   async function search(parsed) {
@@ -159,6 +166,7 @@ export function commands(kind) {
       const texts = []
       for (const f of s.files.filter(f => TEXT_FILE.test(f))) if ((await fs.stat(`${s.dir}/${f}`)).size <= MAX_SEARCHED) texts.push(await fs.read(`${s.dir}/${f}`))
       if (matches(s, words, texts)) hits.push(entry(s, true))
+      if (within) hits.push(...await within(s, words))
     }
     return (hits.length ? `## ${hits.length} found\n${hits.join('\n')}` : `Nothing holds all of: ${words.join(', ')}`) + unseen(problems)
   }
@@ -198,6 +206,7 @@ export function commands(kind) {
         for (const s of p.items) for (const f of [main, 'index.md'].filter(f => s.files.includes(f))) {
           faults.push(...brokenNames(await fs.read(`${s.dir}/${f}`), s.files).map(x => `${s.dir}/${f}: names ${x}`))
         }
+        if (inside) for (const s of p.items) faults.push(...(await inside(s)).broken)
       }
     }
     return verdict('Broken', faults, `Nothing broken: ${checked}.`, problems)
@@ -226,6 +235,7 @@ export function commands(kind) {
       ...(b.whole ? p.other.map(id => `${id}: a folder without ${main}`) : []),
       ...p.items.flatMap(s => [...itemFaults(s), ...statusFaults(s, p.archived)].map(f => `${s.id}: ${f}`)),
     ].map(f => `${p.dir}/${f}`))))
+    if (inside) for (const s of everyItem(looked)) faults.push(...(await inside(s)).dead)
     return verdict('Dead', faults, `Everything can be found: ${checked}.`, problems)
   }
 

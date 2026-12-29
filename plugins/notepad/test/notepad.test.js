@@ -83,8 +83,8 @@ describe('notepad rune, with the permissions the plugin ships', () => {
     assert.match(s('list').text, /\*\*shop\*\* \(2 stickies\)\s+notes\/notepads\/shop\/[\s\S]*\*\*pi\*\* \(0 stickies\)\s+work\/2026\/pi\/notepads\/pi\//)
     assert.match(s('read', 'shop', 'pi').text, /## shop \(2\)[\s\S]*Late parcels[\s\S]*#idea[\s\S]*Labels[\s\S]*## pi \(0\)[^\n]*\nNothing in it/)
     assert.match(s('read', 'shop', '--tag', 'moon').text, /Nothing with the tag moon/)
-    assert.match(s('read', 'shop/late').text, /not an order[\s\S]*The thought[\s\S]*Files: `references\/log\.txt`/)
-    assert.match(s('read', 'shop/2026-12').text, /2 fit[\s\S]*labels/)
+    assert.match(s('read', `shop/${late}`).text, /not an order[\s\S]*The thought[\s\S]*Files: `references\/log\.txt`/)
+    assert.match(s('read', 'shop/late-parcels').text, /no sticky in shop is called late-parcels/)
     assert.match(s('search', 'shop', 'nine', 'minutes').text, /1 found[\s\S]*Late parcels[\s\S]*`shop\//)
     const fine = [s('broken', '--all'), s('dead', '--all')]
     assert.deepEqual(fine.map(r => r.failed), [false, false], fine.map(r => r.text).join())
@@ -123,8 +123,9 @@ describe('notepad rune, with the permissions the plugin ships', () => {
     const index = () => fs.readFileSync(path.join(cwd, 'notepads/fresh/stickies/index.md'), 'utf8')
     assert.match(index(), /# Stickies\n\n\* \[Two\].*\n\* \[One\].*\n$/)
     assert.match(say('x', 'new', 'Where', '--description', 'x').stderr, /No notepad "Where"/)
-    assert.equal(say('', 'archive', 'fresh/two', '--dropped').status, 0)
-    assert.match(say('', 'read', 'fresh/two').stdout, /status: dropped[\s\S]*Two thought/)
+    const two = `fresh/${/\]\((\S+-two)\//.exec(index())[1]}`
+    assert.equal(say('', 'archive', two, '--dropped').status, 0)
+    assert.match(say('', 'read', two).stdout, /status: dropped[\s\S]*Two thought/)
     assert.doesNotMatch(index(), /Two/)
     assert.equal(say('', 'dead', 'fresh').status, 0)
   })
