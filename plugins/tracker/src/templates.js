@@ -19,7 +19,7 @@ Each folder here is a tracker with work that has been agreed to.
 Work on <name> that has been agreed to. Open tasks are in [tasks/](tasks/index.md), closed ones in [tasks-archive/](tasks-archive/index.md).
 `,
     'AGENTS.md': `# AGENTS.md
-A task is work the owner has agreed to do. What you only noticed becomes a sticky. A task is no permission: offer the work and wait for the yes.
+A task is work the owner has agreed to do. What you only noticed is no task: tell the owner. A task is no permission: offer the work and wait for the yes.
 
 To write one, with crunes:
 
@@ -41,9 +41,7 @@ The \`status\` of a task is one of these, and its line in \`tasks/index.md\` sta
 
 To change a task, edit its files, and its line when title, description or status change. A folder is never renamed. \`crunes run tracker archive <task>\` closes one as done, with \`--dropped\` as dropped. What came of it can be given on standard input.
 
-When somebody agrees to do a sticky, make a task from it and archive the sticky.
-
-\`crunes run tracker broken\` and \`crunes run tracker dead\` show what was forgotten.
+\`crunes run tracker broken <name>\` and \`crunes run tracker dead <name>\` show what was forgotten.
 `,
     'index.md': `---
 tracker: <name>

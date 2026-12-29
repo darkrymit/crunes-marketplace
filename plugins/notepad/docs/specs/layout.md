@@ -78,7 +78,7 @@ I only notice it when it's too late. The list shows it, see `assets/list.png`.
 | `open` | a thought, nobody is at it |
 | `active` | somebody is looking into it |
 | `waiting` | put aside until something happens |
-| `done` | it had its time, for example because it became a task |
+| `done` | it had its time |
 | `dropped` | no longer relevant |
 
 The last two lie in `stickies-archive/`, the others in `stickies/`.
@@ -93,7 +93,7 @@ A sticky names only files in its own folder. What matters in a chat, a session's
 
 A sticky is changed by editing its files. When its title or description changes, so does its line in `stickies/index.md`.
 
-One that has had its time moves to `stickies-archive/` with its line, and its status becomes `done` or `dropped`: `crunes run notepad archive <sticky>`. When somebody agrees to do what it says, a task is made from it in a tracker, and the sticky is archived.
+One that has had its time moves to `stickies-archive/` with its line, and its status becomes `done` or `dropped`: `crunes run notepad archive <sticky>`.
 
 ## Templates
 
@@ -150,7 +150,7 @@ Without crunes, copy the shape of another sticky: a folder `stickies/<YYYY-MM-DD
 
 To change one, edit its files, and its line in the index when title or description change. A folder is never renamed. `crunes run notepad archive <sticky>` puts one away as done, with `--dropped` as no longer relevant.
 
-`crunes run notepad broken` and `crunes run notepad dead` show what was forgotten.
+`crunes run notepad broken <notepad>` and `crunes run notepad dead <notepad>` show what was forgotten.
 ~~~
 
 `<notepad>/index.md`

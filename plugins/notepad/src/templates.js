@@ -35,7 +35,7 @@ Without crunes, copy the shape of another sticky: a folder \`stickies/<YYYY-MM-D
 
 To change one, edit its files, and its line in the index when title or description change. A folder is never renamed. \`crunes run notepad archive <sticky>\` puts one away as done, with \`--dropped\` as no longer relevant.
 
-\`crunes run notepad broken\` and \`crunes run notepad dead\` show what was forgotten.
+\`crunes run notepad broken <name>\` and \`crunes run notepad dead <name>\` show what was forgotten.
 `,
     'index.md': `---
 notepad: <name>

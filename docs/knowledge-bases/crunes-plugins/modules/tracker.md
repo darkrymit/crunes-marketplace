@@ -8,7 +8,7 @@ resource: plugins/tracker/
 
 # tracker
 
-A tracker is a folder whose `index.md` says `tracker: <name>`, and a task is a folder with a `TASK.md`. What is only true for tasks, the order of the list and what is shown of a waiting one, is in `src/tracker.js`.
+A tracker is a folder whose `index.md` says `tracker: <name>`, and a task is a folder with a `TASK.md`. What is only true for tasks, the groups they are listed in, is in `src/tracker.js`.
 
 ## Two copies on purpose
 

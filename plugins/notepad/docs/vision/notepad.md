@@ -1,7 +1,7 @@
 ---
 type: vision
 title: Notepad
-description: What a sticky is for, how it differs from a whiteboard and a task, and what brings it back into view.
+description: What a sticky is for, where it is kept, and what brings it back into view.
 tags: [notepad, stickies, ideas, notes, purpose]
 ---
 # Notepad
@@ -10,11 +10,9 @@ An AI works on one project and notices a bug in another. It writes the bug on th
 
 A sticky is for such a thought: worth keeping, and nobody has agreed to work on it yet. It can also be an idea of the owner's, the person whose project it is, or a trial that worked and was put aside. It is a small folder with a title, a sentence on what it is about, the text, and any files that belong to it. Stickies are kept in a **notepad**.
 
-## Sticky, whiteboard or task
+## No permission
 
-A **whiteboard**, or whatever list an AI keeps while it works, holds what is still open in the session under way, and ends with it. The [**tracker**](knowledge-base:tracker/vision/tracker.md) holds work somebody has agreed to do, with its state. A **sticky** holds what nobody has agreed to.
-
-Most stickies suggest doing something, so that is no way to tell them from tasks. What counts is whether somebody said yes. Once they do, a task is made from it, and the sticky moves to the archive. Until then an AI that reads "we should rewrite the export" does not start rewriting it. It asks.
+Most stickies suggest doing something, and nobody has said yes to it. An AI that reads "we should rewrite the export" does not start rewriting it. It asks.
 
 ## Where a notepad lies
 
@@ -46,7 +44,7 @@ Whoever wants more than the plain files names a hook, a rune that is told whenev
 
 ## Where it stops
 
-Something that must not be forgotten, such as a risk to data or a promise to somebody, needs a person who is responsible for it. A sticky has none. And when people begin to work with the files in a sticky, it has become a task.
+Something that must not be forgotten, such as a risk to data or a promise to somebody, needs a person who is responsible for it. A sticky has none.
 
 ## How you would notice
 

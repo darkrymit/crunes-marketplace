@@ -13,6 +13,12 @@ const cli = fs.existsSync(besideThis) ? besideThis : fileURLToPath(import.meta.r
 const { runes: { notepad: shipped } } = JSON.parse(fs.readFileSync(path.join(pluginDir, '.crunes-package', 'manifest.json'), 'utf8'))
 
 describe('the plugin stands on its own', () => {
+  it('says nothing of other plugins it may stand beside', () => {
+    for (const f of ['README.md', 'src/templates.js', 'src/index.rune.js', ...fs.readdirSync(path.join(pluginDir, 'docs'), { recursive: true }).filter(f => f.endsWith('.md')).map(f => `docs/${f}`)]) {
+      assert.doesNotMatch(fs.readFileSync(path.join(pluginDir, f), 'utf8'), /tracker|\btasks?\b|whiteboard/i, f)
+    }
+  })
+
   it('reaches nothing but its own folders and hooks, and has no word of one setup in its code', () => {
     for (const f of fs.readdirSync(path.join(pluginDir, 'src'))) {
       const code = fs.readFileSync(path.join(pluginDir, 'src', f), 'utf8')
@@ -70,18 +76,17 @@ describe('notepad rune, with the permissions the plugin ships', () => {
     put('work/2026/pi/notepads/pi/index.md', '---\nnotepad: pi\n---\n# pi\n')
 
     put('node_modules/dep/notepads/dep/index.md', '---\nnotepad: dep\n---\n'); put('notepads/top/index.md', '---\nnotepad: top\n---\n')
-    assert.doesNotMatch(s('list').text, /## dep/)
-    assert.match(s('list').text, /## top/)
+    assert.doesNotMatch(s('list').text, /\*\*dep/)
+    assert.match(s('list').text, /\*\*top/)
     fs.rmSync(path.join(cwd, 'notepads'), { recursive: true })
 
-    const listed = s('list')
-    assert.match(listed.text, /## shop \(2\) · notes\/notepads\/shop\/stickies\/[\s\S]*Late parcels[\s\S]*#idea · 1 file[\s\S]*Labels[\s\S]*## pi \(0\) · work\/2026\/pi\/notepads\/pi\/stickies\/\s+Nothing in it/)
-    assert.doesNotMatch(s('list', 'pi').text, /shop/)
-    assert.match(s('list', '--tag', 'moon').text, /Nothing with the tag moon/)
+    assert.match(s('list').text, /\*\*shop\*\* \(2 stickies\)\s+notes\/notepads\/shop\/[\s\S]*\*\*pi\*\* \(0 stickies\)\s+work\/2026\/pi\/notepads\/pi\//)
+    assert.match(s('read', 'shop', 'pi').text, /## shop \(2\)[\s\S]*Late parcels[\s\S]*#idea[\s\S]*Labels[\s\S]*## pi \(0\)[^\n]*\nNothing in it/)
+    assert.match(s('read', 'shop', '--tag', 'moon').text, /Nothing with the tag moon/)
     assert.match(s('read', 'late').text, /not an order[\s\S]*The thought[\s\S]*Files: `references\/log\.txt`/)
     assert.match(s('read', '2026-12').text, /2 fit[\s\S]*labels/)
-    assert.match(s('search', 'nine', 'minutes').text, /1 found[\s\S]*Late parcels[\s\S]*in shop/)
-    const fine = [s('broken'), s('dead')]
+    assert.match(s('search', 'shop', 'nine', 'minutes').text, /1 found[\s\S]*Late parcels[\s\S]*`shop\//)
+    const fine = [s('broken', '--all'), s('dead', '--all')]
     assert.deepEqual(fine.map(r => r.failed), [false, false], fine.map(r => r.text).join())
     assert.match(fine[1].text, /Everything can be found: 2 stickies in 2 notepads/)
 
@@ -90,7 +95,7 @@ describe('notepad rune, with the permissions the plugin ships', () => {
     put('notes/notepads/index.md', '* [shop](shop/index.md)\n* [rebuild](rebuild/index.md)\n')
     sticky(`${board}/${old}`, 'Labels', ' See assets/a.png and [plan](../../plan.md).'); fs.rmSync(path.join(cwd, board, old, 'AGENTS.md'))
     const before = files()
-    const broken = s('broken'), dead = s('dead')
+    const broken = s('broken', '--all'), dead = s('dead', '--all')
     assert.deepEqual([broken.failed, dead.failed], [true, true])
     for (const part of [/a line for rebuild\/index\.md/, /a line for 2026-01-01-0000-gone\/STICKY\.md/, /names assets\/a\.png, which is not there/, /names \.\.\/\.\.\/plan\.md, which lies outside/]) assert.match(broken.text, part)
     for (const part of [/labels: no line[\s\S]*\* \[Labels\]\(2026-12-01-0800-labels\/STICKY\.md\) - About it\./, /late-parcels: its line[\s\S]*\* \[Late parcels\]/, /labels: no AGENTS\.md/]) assert.match(dead.text, part)
@@ -100,10 +105,10 @@ describe('notepad rune, with the permissions the plugin ships', () => {
 
   it('says so when two notepads share a name, a notepad is unknown, or a folder may not be read', () => {
     put('notes/notepads/second/index.md', '---\nnotepad: pi\n---\n')
-    const two = s('list', 'pi')
+    const two = s('read', 'pi')
     assert.ok(two.failed && /2 notepads are called "pi"[\s\S]*notes\/notepads\/second/.test(two.text), two.text)
-    assert.equal(s('list', 'notes/notepads/second').failed, false)
-    assert.match(s('list', 'moon').text, /No notepad "moon"/)
+    assert.equal(s('read', 'notes/notepads/second').failed, false)
+    assert.match(s('read', 'moon').text, /no notepad has that/)
     const own = ['fs.glob:notes/notepads/**', 'fs.read:**'] // a project's own list replaces the grants that follow the roots
     config({ vars: { roots: ['notes/notepads', 'elsewhere'] }, run: { command: '.crunes/notepad/index.rune.js', permissions: { allow: own } } })
     assert.match(s('list').text, /Could not look into:\s+- elsewhere\/\*\*/)

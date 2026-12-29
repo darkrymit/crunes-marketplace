@@ -43,13 +43,13 @@ The text comes on standard input. With `<<'END'` quotes, backticks and `$` need 
 | `new [title]` | makes a task in one step: the folder with the time, `TASK.md`, README, AGENTS and the line in the index. `--description`, `--tags a,b`, `--status open\|active\|waiting`, and `--in <tracker>` when there are several. Lists everything that is missing and then writes nothing |
 | `archive <task>` | moves it to `tasks-archive/` as `done`, or with `--dropped` as `dropped`; a text on standard input is added at its end |
 | `restore <task>` | takes it out again as `open` |
-| `list` | the tasks that wait with what they wait for, the active and the open ones; `--archive`, `--tag` |
-| `read <task>` | `TASK.md` and the names of its files |
-| `search <words...>` | those that hold all the words, archived ones and text files in `references/` up to 500 kB included |
-| `broken` | a named file that is missing or lies outside the task; a line in an index without a folder |
-| `dead` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing README.md or AGENTS.md on any level; a status that does not fit the folder or the heading |
+| `list` | every tracker with what its index says about it and how many tasks are open |
+| `read <address...>` | `read shop` shows the open tasks of shop under their status, `read shop/late-parcels` one task in full with the names of its files. For a whole tracker: `--tag`, `--archive`, `--sort new\|old` |
+| `search <tracker> <words...>` | those that hold all the words, closed ones and text files in `references/` up to 500 kB included; `search --all <words...>` looks into every tracker |
+| `broken <address...>` | a named file that is missing or lies outside the task; a line in an index without a folder; `--all` for every tracker |
+| `dead <address...>` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing README.md or AGENTS.md on any level; a status that does not fit the folder or the heading; `--all` for every tracker |
 
-`<task>` is the folder name or a part of it. There is no command for editing: change the files, and `dead` says when a line no longer fits. `[tracker]` is the tracker's name, or its folder when two share a name. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
+An address is `<tracker>` or `<tracker>/<task>`, where `<task>` is the folder name or a part of it. It stays the same when the task is archived. Without `<tracker>/` it works as long as only one fits, and a path, such as a search prints it, works too. When two trackers share a name, use the folder. There is no command for editing: change the files, and `dead` says when a line no longer fits. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
 
 `broken` looks at links, at `references/…` and `assets/…`, and at paths in backticks that start with `../`, `~/` or a drive letter. Any other path, such as `src/report.js`, counts as part of the text. Code blocks are left out.
 

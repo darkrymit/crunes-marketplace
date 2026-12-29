@@ -102,8 +102,6 @@ A task is changed by editing its files. When title, description or status change
 
 A closed task moves to `tasks-archive/` with its line, on top of the index there, and its status becomes `done` or `dropped`: `crunes run tracker archive <task>`. What came of it is added to its text.
 
-When somebody agrees to do a sticky, a noted thought from a notepad, a task is made from it and the sticky is archived.
-
 ## Templates
 
 `crunes run tracker init <name>` and `crunes run tracker new` write these files. They may be adapted when a tracker or a task needs more explanation.
@@ -143,7 +141,7 @@ Work on <tracker> that has been agreed to. Open tasks are in [tasks/](tasks/inde
 
 ~~~markdown
 # AGENTS.md
-A task is work the owner has agreed to do. What you only noticed becomes a sticky. A task is no permission: offer the work and wait for the yes.
+A task is work the owner has agreed to do. What you only noticed is no task: tell the owner. A task is no permission: offer the work and wait for the yes.
 
 To write one, with crunes:
 
@@ -165,9 +163,7 @@ The `status` of a task is one of these, and its line in `tasks/index.md` stands 
 
 To change a task, edit its files, and its line when title, description or status change. A folder is never renamed. `crunes run tracker archive <task>` closes one as done, with `--dropped` as dropped. What came of it can be given on standard input.
 
-When somebody agrees to do a sticky, make a task from it and archive the sticky.
-
-`crunes run tracker broken` and `crunes run tracker dead` show what was forgotten.
+`crunes run tracker broken <tracker>` and `crunes run tracker dead <tracker>` show what was forgotten.
 ~~~
 
 `<tracker>/index.md`
