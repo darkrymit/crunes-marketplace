@@ -7,13 +7,33 @@
   },
   "plugins": [
     {
-      "name": "kb",
-      "description": "Query knowledge bundles: what exists, what is in them, and their text",
+      "name": "knowledge-base",
+      "description": "Read and check knowledge bases in Markdown: what exists, what is in them, broken links and pages nobody links to",
       "version": "1.0.0",
       "author": {
         "name": "darkrymit"
       },
-      "source": "./plugins/kb",
+      "source": "./plugins/knowledge-base",
+      "category": "project"
+    },
+    {
+      "name": "notepad",
+      "description": "Read and check notepads: thoughts worth keeping that nobody has agreed to work on yet",
+      "version": "1.0.0",
+      "author": {
+        "name": "darkrymit"
+      },
+      "source": "./plugins/notepad",
+      "category": "project"
+    },
+    {
+      "name": "tracker",
+      "description": "Read and check trackers: work that has been agreed to, and where each piece stands",
+      "version": "1.0.0",
+      "author": {
+        "name": "darkrymit"
+      },
+      "source": "./plugins/tracker",
       "category": "project"
     },
     {

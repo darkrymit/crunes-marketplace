@@ -19,7 +19,7 @@ crunes plugin install crunes@token -g
 Install **project plugins** inside a specific repository:
 
 ```bash
-crunes plugin install crunes@kb
+crunes plugin install crunes@knowledge-base
 ```
 
 Install **libraries** for the runes you write:
@@ -49,7 +49,9 @@ crunes library install crunes@db
 
 | Plugin | What it does |
 |---|---|
-| [`kb`](plugins/kb) | Queries knowledge bundles: what exists, what is in them, and their text. Reads `docs/kb` out of the box; other layouts are configured through `vars.roots`. |
+| [`knowledge-base`](plugins/knowledge-base) | Reads and checks knowledge bases in Markdown: what exists, what is in them, broken links and pages nobody links to. Reads `docs/knowledge-bases` out of the box; other folders are named in `vars.roots`. |
+| [`notepad`](plugins/notepad) | Reads and checks notepads: stickies with thoughts worth keeping that nobody has agreed to work on yet. |
+| [`tracker`](plugins/tracker) | Reads and checks trackers: tasks that have been agreed to, and where each one stands. |
 | [`qdev`](plugins/qdev) | Quarkus Dev UI CLI — logs, health, config, flyway, cache, scheduler, endpoints, graphql, openapi, dev-services and datasources. Read-only by default; mutating commands are opted into through `qdev.enable`. |
 | [`db`](plugins/db) | Browse and query named PostgreSQL and MySQL databases (`tables`, `describe`, `counts`, `explain`, `query`, REPL) — read-only by default. |
 

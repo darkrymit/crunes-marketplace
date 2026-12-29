@@ -1,0 +1,18 @@
+{
+  "format": "1",
+  "runes": {
+    "check": {
+      "name": "Tracker Plugin Check",
+      "description": "Run tracker plugin E2E tests",
+      "run": {
+        "command": ".crunes/runes/check/src/index.rune.js",
+        "permissions": {
+          "allow": [
+            "shell.run:node --test test/items.test.js test/tracker.test.js"
+          ],
+          "deny": []
+        }
+      }
+    }
+  }
+}

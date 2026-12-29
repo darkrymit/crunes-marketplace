@@ -1,0 +1,26 @@
+{
+  "format": "1",
+  "kind": "plugin",
+  "runes": {
+    "notepad": {
+      "name": "Notepad",
+      "description": "Read and check notepads and their stickies: list, read, search, broken, dead (writes nothing)",
+      "vars": {
+        "roots": [
+          "toolkit/notepads",
+          "toolkit/sessions/*/notepads"
+        ]
+      },
+      "run": {
+        "command": "src/index.rune.js",
+        "permissions": {
+          "allow": [
+            "fs.glob:${vars:roots}/**",
+            "fs.read:${vars:roots}/**"
+          ],
+          "deny": []
+        }
+      }
+    }
+  }
+}

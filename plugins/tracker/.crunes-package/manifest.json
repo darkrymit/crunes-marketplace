@@ -1,0 +1,26 @@
+{
+  "format": "1",
+  "kind": "plugin",
+  "runes": {
+    "tracker": {
+      "name": "Tracker",
+      "description": "Read and check trackers: list, read, search, broken, dead (writes nothing)",
+      "vars": {
+        "roots": [
+          "toolkit/trackers",
+          "toolkit/sessions/*/trackers"
+        ]
+      },
+      "run": {
+        "command": "src/index.rune.js",
+        "permissions": {
+          "allow": [
+            "fs.glob:${vars:roots}/**",
+            "fs.read:${vars:roots}/**"
+          ],
+          "deny": []
+        }
+      }
+    }
+  }
+}

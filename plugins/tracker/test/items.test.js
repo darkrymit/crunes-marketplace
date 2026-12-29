@@ -1,0 +1,66 @@
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import { frontMatter, parseItem, nameIn, itemLine, namedFiles, brokenNames, brokenLines, itemFaults, listedItems, listFaults, matches, pick } from '../src/items.js'
+
+const MAIN = 'TASK.md'
+const whole = (more = {}) => ({ id: '2026-01-01-0900-a', title: 'A', description: 'About a.', author: 'owner', tags: [], body: 'x', files: ['TASK.md', 'README.md', 'AGENTS.md'], list: '', ...more })
+
+describe('items.js', () => {
+  it('reads front matter as people write it', () => {
+    assert.deepEqual(parseItem('---\r\ntitle: Time: 9:30\r\ndescription: "What # and : do"\r\nauthor: owner\r\ntags:\r\n  - Pi\r\n  - "#idea"\r\n---\r\n\r\nHello\r\n'),
+      { title: 'Time: 9:30', description: 'What # and : do', author: 'owner', tags: ['pi', 'idea'], body: 'Hello' })
+    assert.equal(parseItem('---\ntitle: a\ndescription: >-\n  One sentence\n  on two lines.\ntags: [x, y]\n---\n').description, 'One sentence on two lines.')
+    assert.deepEqual(parseItem('---\ntags: [x, y]\n---\n').tags, ['x', 'y'])
+    assert.equal(parseItem('just text').title, '')
+    assert.deepEqual(frontMatter('---\nno end').data, {})
+  })
+
+  it('knows a folder by its front matter only', () => {
+    assert.equal(nameIn('---\ntracker: shop\n---\n# shop', 'tracker'), 'shop')
+    assert.equal(nameIn('# shop\ntracker: shop', 'tracker'), null)
+  })
+
+  it('takes links, references/ and assets/ as names, and leaves talk and web addresses alone', () => {
+    const text = 'See [the log](references/log.txt#top), ![list](assets/my%20list.png), assets/b.png. and `assets/two words.png`.\n[web](https://example.org/assets/x.png) `src/report.js` docs/references/y.md references/*.md\n```\nassets/in-a-block.png\n```\n'
+    assert.deepEqual(namedFiles(text).sort(), ['assets/b.png', 'assets/my list.png', 'assets/two words.png', 'references/log.txt'])
+  })
+
+  it('tells missing files from those that lie outside', () => {
+    const files = ['TASK.md', 'references/log.txt']
+    assert.deepEqual(brokenNames('`references/log.txt` [text](TASK.md) [folder](references) references/', files), [])
+    assert.deepEqual(brokenNames('assets/a.png', files), ['assets/a.png, which is not there'])
+    for (const out of ['[a](../other/TASK.md)', '[a](/docs/x.md)', '`~/notes.md`', '`C:\\x\\y.md`', '[a](references/../../x.md)', '[a](file:///x.md)']) assert.match(brokenNames(out, files).join(), /lies outside/, out)
+  })
+
+  it('finds index lines whose folder is gone, and does not mind links to elsewhere', () => {
+    assert.deepEqual(brokenLines('* [a](a/TASK.md)\n* [b](b/TASK.md) - B\n[map](../map.md) [web](https://example.org)', ['index.md', 'a/TASK.md']), ['b/TASK.md'])
+  })
+
+  it('names everything an item misses', () => {
+    assert.deepEqual(itemFaults(whole(), MAIN), [])
+    assert.deepEqual(itemFaults(whole({ title: '', description: '', body: '', files: [MAIN] }), MAIN), ['no title', 'no description', 'no text', 'no README.md', 'no AGENTS.md'])
+    const files = [...whole().files, 'assets/a.png', 'loose.txt']
+    assert.deepEqual(itemFaults(whole({ files }), MAIN), ['has files and no index.md', 'TASK.md names neither assets/a.png nor index.md', 'TASK.md names neither loose.txt nor index.md'])
+    assert.deepEqual(itemFaults(whole({ files, body: 'All files: index.md', list: '* [a](assets/a.png)' }), MAIN), ['loose.txt has no line in its index.md'])
+  })
+
+  it('gives the line to paste for an item without one, and for a line that says something else', () => {
+    const s = whole({ title: 'With [brackets]' })
+    assert.match(listFaults('', [s], MAIN)[0], /no line[\s\S]*\* \[With \[brackets\]\]\(2026-01-01-0900-a\/TASK\.md\) - About a\./)
+    assert.deepEqual(listFaults(itemLine(s, MAIN), [s], MAIN), [])
+    assert.deepEqual(listFaults(itemLine(s, MAIN).replace('*', '-'), [s], MAIN), [])
+    assert.match(listFaults(itemLine({ ...s, title: 'Old' }, MAIN), [s], MAIN)[0], /no longer says the same/)
+  })
+
+  it('searches for all words, and picks by a part of the folder name', () => {
+    assert.ok(matches(whole({ title: 'Late Parcels' }), ['late', 'NINE'], ['nine minutes']) && !matches(whole(), ['late']))
+    const two = [whole({ id: '2026-01-01-0900-late-parcels' }), whole({ id: '2026-01-02-0900-late-trains' })]
+    assert.deepEqual([pick(two, 'parcels').length, pick(two, 'late').length, pick(two, 'moon').length, pick(two, '').length], [1, 2, 0, 0])
+    assert.equal(pick(two, 'toolkit/trackers/shop/tasks/2026-01-02-0900-late-trains/TASK.md')[0], two[1])
+  })
+
+  it('knows the order of an index and the heading above each line', () => {
+    const listed = listedItems('# Tasks\n\n## Doing\n* [A](a/TASK.md) - x\n\n## Next\n* [B](b/TASK.md)\n* [other](b/STICKY.md)\n', MAIN)
+    assert.deepEqual([...listed].map(([id, l]) => [id, l.place, l.heading]), [['a', 0, 'Doing'], ['b', 1, 'Next']])
+  })
+})

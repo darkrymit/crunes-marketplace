@@ -1,0 +1,18 @@
+{
+  "format": "1",
+  "runes": {
+    "check": {
+      "name": "Knowledge Base Plugin Check",
+      "description": "Run knowledge-base plugin E2E tests",
+      "run": {
+        "command": ".crunes/runes/check/src/index.rune.js",
+        "permissions": {
+          "allow": [
+            "shell.run:node --test test/knowledge-base.test.js"
+          ],
+          "deny": []
+        }
+      }
+    }
+  }
+}
