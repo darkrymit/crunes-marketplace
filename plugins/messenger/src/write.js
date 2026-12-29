@@ -156,7 +156,6 @@ export function writing(kind, { find, chosen, resolve, resolved }) {
     ]
     if (missing.length) throw new Error(`Nothing was written. Still needed:\n${missing.map(m => `- ${m}`).join('\n')}`)
     s.id = wanted
-    for (let n = 2; names.includes(s.id); n++) s.id = `${wanted}-${n}`
     const dir = `${b.dir}/${open}/${s.id}`
     await tell(`before_create_${one}`, dir, s)
     const file = `${b.dir}/${open}/index.md`

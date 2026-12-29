@@ -96,7 +96,7 @@ A channel and a thread show only these, so they have to tell whether a message i
 
 A name in `from` has small letters, numbers and `-`. `@ada` speaks to Ada.
 
-The folder is called after the time, to the millisecond, and the first words of the title. The names give the order, so there is no list of messages: two that are sent at the same moment would write over each other's line. `send` makes the folder aside, under a hidden name, and moves it into place when it is whole. When the name is taken already, it adds `-2`.
+The folder is called after the time, to the millisecond, and the first words of the title. The names give the order, so there is no list of messages: two that are sent at the same moment would write over each other's line. `MESSAGE.md` is written last. A folder without it is a message that is still being sent.
 
 An answer is a message that lies in `thread/` of the one it answers. It has no thread of its own. A message is never changed.
 

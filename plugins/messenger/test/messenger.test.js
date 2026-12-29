@@ -149,12 +149,11 @@ describe('messenger rune, with the permissions the plugin ships', () => {
 
   it('loses nothing when several send at the same moment', async () => {
     const before = fs.readdirSync(at(`${folder(first)}/thread`)).length
-    const send = from => new Promise(done => { const p = spawn(process.execPath, [cli, '-p', 'run', 'messenger', 'send', first, 'At once', '--description', 'x', '--from', from], { cwd }); p.on('close', done); p.stdin.end(`From ${from}.`) })
+    const send = from => new Promise(done => { const p = spawn(process.execPath, [cli, '-p', 'run', 'messenger', 'send', first, `${from} at once`, '--description', 'x', '--from', from], { cwd }); p.on('close', done); p.stdin.end(`From ${from}.`) })
     const names = ['ann', 'bob', 'cem', 'dan', 'eve', 'fay', 'gil', 'hal']
     assert.deepEqual(await Promise.all(names.map(send)), names.map(() => 0))
     const now = fs.readdirSync(at(`${folder(first)}/thread`))
     assert.equal(now.length, before + names.length)
-    assert.ok(now.every(f => !f.startsWith('.')), now.join())
     const said = now.map(f => text(`${folder(first)}/thread/${f}/MESSAGE.md`)).join()
     for (const name of names) assert.match(said, new RegExp(`From ${name}\\.`))
     assert.equal(text(`${folder(first)}/index.md`).match(/thread\//g).length, 1)

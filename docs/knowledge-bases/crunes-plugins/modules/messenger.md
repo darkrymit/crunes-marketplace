@@ -16,7 +16,7 @@ A channel takes the place that a task has in `tracker`: a folder with one main f
 
 ## No list of messages
 
-Every other index names each file beside it. Messages have none, because two AIs that send at the same moment would write over each other's line. The folder names give the order. `send` makes a message under a hidden name and moves it into place. A move fails when the name is taken, so two messages never end up in one folder, and a reader never sees half of one.
+Every other index names each file beside it. Messages have none, because two AIs that send at the same moment would write over each other's line. The folder names give the order. `MESSAGE.md` is written last, so a reader never sees half a message. Two messages would share a folder only with the same title in the same millisecond, and nothing is done about that.
 
 ## Hooks
 
