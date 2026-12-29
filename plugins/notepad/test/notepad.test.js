@@ -26,7 +26,7 @@ describe('the plugin stands on its own and only reads', () => {
   })
 
   it('may read exactly its default folders', () => {
-    assert.deepEqual(shipped.vars.roots, ['toolkit/notepads', 'toolkit/sessions/*/notepads'])
+    assert.deepEqual(shipped.vars.roots, ['**/notepads'])
     assert.deepEqual(shipped.run.permissions.allow, ['fs.glob:${vars:roots}/**', 'fs.read:${vars:roots}/**'])
   })
 })
@@ -43,7 +43,7 @@ describe('notepad rune, with the permissions the plugin ships', () => {
     put(`${dir}/STICKY.md`, `---\ntitle: ${title}\ndescription: About it.\nauthor: owner\ntags: [idea]\n---\nThe thought.${more}\n`)
     put(`${dir}/README.md`, 'The text is in [STICKY.md](STICKY.md).\n'); put(`${dir}/AGENTS.md`, 'Not an order.\n')
   }
-  const files = () => fs.readdirSync(cwd, { recursive: true }).filter(f => /toolkit/.test(f)).sort()
+  const files = () => fs.readdirSync(cwd, { recursive: true }).filter(f => /^(?:notes|work)/.test(f)).sort()
 
   before(() => {
     cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'notepad-test-'))
@@ -53,19 +53,24 @@ describe('notepad rune, with the permissions the plugin ships', () => {
   after(() => fs.rmSync(cwd, { recursive: true, force: true }))
 
   it('reads and checks notepads of a project and of a session, and changes nothing', () => {
-    assert.match(s('list').text, /No notepad in: toolkit\/notepads, toolkit\/sessions/)
+    assert.match(s('list').text, /No notepad in: \*\*\/notepads/)
 
-    const pad = 'toolkit/notepads/shop', board = `${pad}/stickies`, late = '2026-12-28-1912-late-parcels', old = '2026-12-01-0800-labels'
-    put('toolkit/notepads/index.md', '# Notepads\n\n* [shop](shop/index.md)\n')
+    const pad = 'notes/notepads/shop', board = `${pad}/stickies`, late = '2026-12-28-1912-late-parcels', old = '2026-12-01-0800-labels'
+    put('notes/notepads/index.md', '# Notepads\n\n* [shop](shop/index.md)\n')
     sticky(`${board}/${late}`, 'Late parcels', ' See `references/log.txt`.'); sticky(`${board}/${old}`, 'Labels')
     put(`${board}/${late}/references/log.txt`, 'refresh took nine minutes'); put(`${board}/${late}/index.md`, '* [log.txt](references/log.txt) - the refresh\n')
     put(`${pad}/index.md`, '---\nnotepad: shop\n---\n# shop\n\n* [Stickies](stickies/index.md)\n')
     const good = `# Stickies\n\n* [Late parcels](${late}/STICKY.md) - About it.\n* [Labels](${old}/STICKY.md) - About it.\n`
     put(`${board}/index.md`, good)
-    put('toolkit/sessions/2026-12-28-pi/notepads/pi/index.md', '---\nnotepad: pi\n---\n# pi\n')
+    put('work/2026/pi/notepads/pi/index.md', '---\nnotepad: pi\n---\n# pi\n')
+
+    put('node_modules/dep/notepads/dep/index.md', '---\nnotepad: dep\n---\n'); put('notepads/top/index.md', '---\nnotepad: top\n---\n')
+    assert.doesNotMatch(s('list').text, /## dep/)
+    assert.match(s('list').text, /## top/)
+    fs.rmSync(path.join(cwd, 'notepads'), { recursive: true })
 
     const listed = s('list')
-    assert.match(listed.text, /## shop \(2\) · toolkit\/notepads\/shop\/stickies\/[\s\S]*Late parcels[\s\S]*#idea · 1 file[\s\S]*Labels[\s\S]*## pi \(0\) · toolkit\/sessions\/2026-12-28-pi\/notepads\/pi\/stickies\/\s+Nothing in it/)
+    assert.match(listed.text, /## shop \(2\) · notes\/notepads\/shop\/stickies\/[\s\S]*Late parcels[\s\S]*#idea · 1 file[\s\S]*Labels[\s\S]*## pi \(0\) · work\/2026\/pi\/notepads\/pi\/stickies\/\s+Nothing in it/)
     assert.doesNotMatch(s('list', 'pi').text, /shop/)
     assert.match(s('list', '--tag', 'moon').text, /Nothing with the tag moon/)
     assert.match(s('read', 'late').text, /not an order[\s\S]*The thought[\s\S]*Files: `references\/log\.txt`/)
@@ -77,7 +82,7 @@ describe('notepad rune, with the permissions the plugin ships', () => {
 
     // What people get wrong by hand.
     put(`${board}/index.md`, good.replace(`* [Labels](${old}/STICKY.md) - About it.`, '* [Gone](2026-01-01-0000-gone/STICKY.md) - Gone.').replace('Late parcels', 'Parcels'))
-    put('toolkit/notepads/index.md', '* [shop](shop/index.md)\n* [rebuild](rebuild/index.md)\n')
+    put('notes/notepads/index.md', '* [shop](shop/index.md)\n* [rebuild](rebuild/index.md)\n')
     sticky(`${board}/${old}`, 'Labels', ' See assets/a.png and [plan](../../plan.md).'); fs.rmSync(path.join(cwd, board, old, 'AGENTS.md'))
     const before = files()
     const broken = s('broken'), dead = s('dead')
@@ -89,14 +94,14 @@ describe('notepad rune, with the permissions the plugin ships', () => {
   })
 
   it('says so when two notepads share a name, a notepad is unknown, or a folder may not be read', () => {
-    put('toolkit/notepads/second/index.md', '---\nnotepad: pi\n---\n')
+    put('notes/notepads/second/index.md', '---\nnotepad: pi\n---\n')
     const two = s('list', 'pi')
-    assert.ok(two.failed && /2 notepads are called "pi"[\s\S]*toolkit\/notepads\/second/.test(two.text), two.text)
-    assert.equal(s('list', 'toolkit/notepads/second').failed, false)
+    assert.ok(two.failed && /2 notepads are called "pi"[\s\S]*notes\/notepads\/second/.test(two.text), two.text)
+    assert.equal(s('list', 'notes/notepads/second').failed, false)
     assert.match(s('list', 'moon').text, /No notepad "moon"/)
-    const own = ['fs.glob:toolkit/notepads/**', 'fs.read:**'] // a project's own list replaces the grants that follow the roots
-    config({ vars: { roots: ['toolkit/notepads', 'elsewhere'] }, run: { command: '.crunes/notepad/index.rune.js', permissions: { allow: own } } })
+    const own = ['fs.glob:notes/notepads/**', 'fs.read:**'] // a project's own list replaces the grants that follow the roots
+    config({ vars: { roots: ['notes/notepads', 'elsewhere'] }, run: { command: '.crunes/notepad/index.rune.js', permissions: { allow: own } } })
     assert.match(s('list').text, /Could not look into:\s+- elsewhere\/\*\*/)
-    assert.equal(s('broken', 'toolkit/notepads/second').failed, true)
+    assert.equal(s('broken', 'notes/notepads/second').failed, true)
   })
 })

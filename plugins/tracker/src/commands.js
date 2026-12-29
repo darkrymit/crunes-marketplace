@@ -30,7 +30,7 @@ export function commands(kind) {
     const problems = roots.length ? [] : ['The setting `roots` names no folder']
     for (const root of roots) {
       let files
-      try { files = (await fs.glob(`${root}/**`)).map(f => f.replace(/\\/g, '/')).sort() } catch (e) { problems.push(`${root}/**: ${e?.message ?? e}`); continue }
+      try { files = (await fs.glob(`${root}/**`, { ignore: ['**/node_modules/**'] })).map(f => f.replace(/\\/g, '/')).sort() } catch (e) { problems.push(`${root}/**: ${e?.message ?? e}`); continue }
       for (const file of files.filter(f => f.endsWith('/index.md') && !/\/(?:references|assets)\//.test(f))) {
         const dir = parent(file)
         const index = await fs.read(file)

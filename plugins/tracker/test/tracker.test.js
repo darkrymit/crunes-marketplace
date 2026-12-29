@@ -42,7 +42,7 @@ describe('the plugin stands on its own and only reads', () => {
   })
 
   it('may read exactly its default folders', () => {
-    assert.deepEqual(shipped.vars.roots, ['toolkit/trackers', 'toolkit/sessions/*/trackers'])
+    assert.deepEqual(shipped.vars.roots, ['**/trackers'])
     assert.deepEqual(shipped.run.permissions.allow, ['fs.glob:${vars:roots}/**', 'fs.read:${vars:roots}/**'])
   })
 })
@@ -52,7 +52,7 @@ describe('tracker rune, with the permissions the plugin ships', () => {
   const put = (file, text) => { fs.mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true }); fs.writeFileSync(path.join(cwd, file), text) }
   // Failure is `not 0`: crunes ends with 1, and Volta on Windows passes that on as 126.
   const t = (...args) => { const r = spawnSync(process.execPath, [cli, '-p', 'run', 'tracker', ...args], { cwd, encoding: 'utf8' }); return { failed: r.status !== 0, text: r.stdout + r.stderr } }
-  const dir = 'toolkit/trackers/shop'
+  const dir = 'notes/trackers/shop'
   const task = (at, title, fields) => {
     put(`${dir}/${at}/TASK.md`, `---\ntitle: ${title}\ndescription: About it.\nauthor: owner\n${fields}\n---\nWhat to do.\n`)
     put(`${dir}/${at}/README.md`, 'See [TASK.md](TASK.md).\n'); put(`${dir}/${at}/AGENTS.md`, 'No permission.\n')

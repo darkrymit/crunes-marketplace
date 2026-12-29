@@ -11,7 +11,7 @@ A sticky is a thought worth keeping that nobody has agreed to work on. It is a f
 ## Tree
 
 ```text
-notepads/                                   the place, for example toolkit/notepads/
+notepads/                                   the place, anywhere in the project
   index.md  README.md  AGENTS.md
   <notepad>/                                usually one, named like the project
     index.md  README.md  AGENTS.md

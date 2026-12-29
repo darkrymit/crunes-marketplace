@@ -11,7 +11,7 @@ A tracker is a folder of tasks, and a task is work somebody has agreed to do. Bo
 ## Tree
 
 ```text
-trackers/                                   the place, for example toolkit/trackers/
+trackers/                                   the place, anywhere in the project
   index.md  README.md  AGENTS.md
   <tracker>/                                usually one, named like the project
     index.md  README.md  AGENTS.md

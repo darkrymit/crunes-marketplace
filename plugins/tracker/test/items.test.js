@@ -56,7 +56,7 @@ describe('items.js', () => {
     assert.ok(matches(whole({ title: 'Late Parcels' }), ['late', 'NINE'], ['nine minutes']) && !matches(whole(), ['late']))
     const two = [whole({ id: '2026-01-01-0900-late-parcels' }), whole({ id: '2026-01-02-0900-late-trains' })]
     assert.deepEqual([pick(two, 'parcels').length, pick(two, 'late').length, pick(two, 'moon').length, pick(two, '').length], [1, 2, 0, 0])
-    assert.equal(pick(two, 'toolkit/trackers/shop/tasks/2026-01-02-0900-late-trains/TASK.md')[0], two[1])
+    assert.equal(pick(two, 'notes/trackers/shop/tasks/2026-01-02-0900-late-trains/TASK.md')[0], two[1])
   })
 
   it('knows the order of an index and the heading above each line', () => {

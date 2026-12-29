@@ -19,7 +19,7 @@
     {
       "name": "notepad",
       "description": "Read and check notepads: thoughts worth keeping that nobody has agreed to work on yet",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": {
         "name": "darkrymit"
       },
@@ -29,7 +29,7 @@
     {
       "name": "tracker",
       "description": "Read and check trackers: work that has been agreed to, and where each piece stands",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": {
         "name": "darkrymit"
       },

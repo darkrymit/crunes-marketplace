@@ -3,7 +3,7 @@
 Reads and checks notepads. A notepad holds stickies: thoughts worth keeping that nobody has agreed to work on. A sticky is a folder with a `STICKY.md`, and a notepad is a folder whose `index.md` says `notepad: <name>`. Everything is plain Markdown: a person or an AI writes it as normal files, and this plugin never writes.
 
 ```text
-toolkit/notepads/                            the place
+notepads/                                    the place
   index.md  README.md  AGENTS.md
   shop/                                      a notepad
     index.md  README.md  AGENTS.md
@@ -51,13 +51,13 @@ crunes run notepad
 
 ## Settings
 
-`roots` names the folders that hold notepads; a `*` may stand in them. The default is `toolkit/notepads` and `toolkit/sessions/*/notepads`. Other folders go into the project's `.crunes/config.json`, or into `.crunes/config.local.json` when they matter on one machine only:
+Every folder called `notepads` is found, however deep it lies below the one you are in. `node_modules` and hidden folders are left out. Where a project is very large, or has copies of a notepad that should not show up, name the places in `roots` instead; a `*` may stand in them. That goes into the project's `.crunes/config.json`, or into `.crunes/config.local.json` when they matter on one machine only:
 
 ```json
 {
   "runes": {
     "crunes@notepad:notepad": {
-      "vars": { "roots": ["toolkit/notepads", "notes/notepads"] }
+      "vars": { "roots": ["notes/notepads", "team/*/notepads"] }
     }
   }
 }

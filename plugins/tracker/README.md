@@ -3,7 +3,7 @@
 Reads and checks trackers. A tracker holds tasks: work that has been agreed to, and where each piece stands. A task is a folder with a `TASK.md`, and a tracker is a folder whose `index.md` says `tracker: <name>`. Everything is plain Markdown: a person or an AI writes it as normal files, and this plugin never writes.
 
 ```text
-toolkit/trackers/                            the place
+trackers/                                    the place
   index.md  README.md  AGENTS.md
   shop/                                      a tracker
     index.md  README.md  AGENTS.md
@@ -51,13 +51,13 @@ crunes run tracker
 
 ## Settings
 
-`roots` names the folders that hold trackers; a `*` may stand in them. The default is `toolkit/trackers` and `toolkit/sessions/*/trackers`. Other folders go into the project's `.crunes/config.json`, or into `.crunes/config.local.json` when they matter on one machine only:
+Every folder called `trackers` is found, however deep it lies below the one you are in. `node_modules` and hidden folders are left out. Where a project is very large, or has copies of a tracker that should not show up, name the places in `roots` instead; a `*` may stand in them. That goes into the project's `.crunes/config.json`, or into `.crunes/config.local.json` when they matter on one machine only:
 
 ```json
 {
   "runes": {
     "crunes@tracker:tracker": {
-      "vars": { "roots": ["toolkit/trackers", "notes/trackers"] }
+      "vars": { "roots": ["notes/trackers", "team/*/trackers"] }
     }
   }
 }
