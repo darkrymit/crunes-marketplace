@@ -80,7 +80,8 @@ describe('kb.rune.js (E2E isolate)', () => {
     const plugin = path.resolve(__dirname, '..')
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crunes-kb-docs-'))
     const env = { ...process.env, CRUNES_STORE: path.join(tmp, 'store'), CRUNES_NO_GLOBAL: '1' }
-    const crunes = (...args) => execFileSync(process.execPath, [localCrunesCli, '-p', ...args], { cwd: tmp, encoding: 'utf8', env })
+    const cli = fs.existsSync(localCrunesCli) ? localCrunesCli : fileURLToPath(import.meta.resolve('@darkrymit/crunes-cli'))
+    const crunes = (...args) => execFileSync(process.execPath, [cli, '-p', ...args], { cwd: tmp, encoding: 'utf8', env })
     try {
       fs.mkdirSync(path.join(tmp, '.crunes'), { recursive: true })
       fs.mkdirSync(path.join(tmp, 'store'))
