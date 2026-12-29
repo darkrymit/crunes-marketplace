@@ -17,14 +17,14 @@ notepads/                                   the place, anywhere in the project
     index.md  README.md  AGENTS.md
     stickies/
       index.md                              the stickies, newest first
-      <YYYY-MM-DD-HHMM>-<words>/            one sticky
+      <YYYY-MM-DD-HHMMSSmmm>-<words>/            one sticky
         STICKY.md
         index.md                            one line for every other file here
         references/                         to read: a log, an article, a longer text
         assets/                             to look at or use: a picture, data, a sample
     stickies-archive/                       those that had their time
       index.md
-      <YYYY-MM-DD-HHMM>-<words>/
+      <YYYY-MM-DD-HHMMSSmmm>-<words>/
 ```
 
 ## Notepad
@@ -48,7 +48,7 @@ Thoughts about shop that nobody has agreed to work on yet.
 ```markdown
 # Stickies
 
-* [Ping for late parcels](2026-12-28-1912-late-parcels/STICKY.md) - Hear about a late parcel in time.
+* [Ping for late parcels](2026-12-28-191230125-late-parcels/STICKY.md) - Hear about a late parcel in time.
 ```
 
 There can be several notepads beside each other. A new one is for stickies that would mislead somebody who reads both together. To group stickies by subject, use tags.
@@ -84,7 +84,7 @@ The last two lie in `stickies-archive/`, the others in `stickies/`.
 
 The text is plain Markdown without a heading at the top, because the title is one. `##` sections are free. Whatever else matters, such as who asked for it, what came of it or what was tried, is said in the text.
 
-The folder is named once, after the time and a few words of the title. The time comes from the clock (`date`), because AIs guess it wrong. `new` takes care of both. The name is the sticky's id: it stays when the title changes, so that links to it keep working.
+The folder is named once, after the time, to the millisecond, and a few words of the title. The time comes from the clock (`date`), because AIs guess it wrong. `new` takes care of both. The name is the sticky's id: it stays when the title changes, so that links to it keep working.
 
 A sticky names only files in its own folder. What matters in a chat, a session's folder or a web page is told in the text or copied in; the web address may stand beside it. Every file has a line in the sticky's `index.md`. A folder needs only one line, `* [icons](assets/icons/) - The icons as they are today.`, and the files in it none.
 
@@ -145,7 +145,7 @@ END
 
 It prints the new folder. Files that matter go in with it, as often as needed: `--asset <file>` for pictures and data, `--reference <file>` for what is read. `--asset "icons/moon.svg=<file>: the new moon"` gives a file another name and says what it is. `crunes run notepad add <notepad>/<sticky> --asset <file>` adds one later. Every file has a line in the sticky's `index.md`; a folder needs only one. A sticky names nothing outside its folder except web addresses.
 
-Without crunes, copy the shape of another sticky: a folder `stickies/<YYYY-MM-DD-HHMM>-<a few words>` with `STICKY.md` and an `index.md` of its files, and its line on top of `stickies/index.md`. Take the time from `date`.
+Without crunes, copy the shape of another sticky: a folder `stickies/<YYYY-MM-DD-HHMMSSmmm>-<a few words>` with `STICKY.md` and an `index.md` of its files, and its line on top of `stickies/index.md`. Take the time from the clock, to the millisecond: `date +%Y-%m-%d-%H%M%S%3N`.
 
 To change one, edit its files, and its line in the index when title or description change. A folder is never renamed. `crunes run notepad archive <notepad>/<sticky>` puts one away as done, with `--dropped` as no longer relevant.
 

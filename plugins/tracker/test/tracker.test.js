@@ -60,7 +60,7 @@ describe('tracker rune, with the permissions the plugin ships', () => {
     const allow = [...shipped.run.permissions.allow, 'fs.read:./.crunes/tracker/**']
     put('.crunes/config.json', JSON.stringify({ runes: { tracker: { vars: { ...shipped.vars, hooks }, run: { command: '.crunes/tracker/index.rune.js', permissions: { allow } } }, ...more } }))
   }
-  const ref = short => { const [box, words] = short.split('/'); for (const d of ['tasks', 'tasks-archive']) { const f = fs.existsSync(at(`trackers/${box}/${d}`)) && fs.readdirSync(at(`trackers/${box}/${d}`)).find(f => f.slice(16).startsWith(words)); if (f) return `${box}/${f}` } return short }
+  const ref = short => { const [box, words] = short.split('/'); for (const d of ['tasks', 'tasks-archive']) { const f = fs.existsSync(at(`trackers/${box}/${d}`)) && fs.readdirSync(at(`trackers/${box}/${d}`)).find(f => f.slice(21).startsWith(words)); if (f) return `${box}/${f}` } return short }
   const id = out => /tasks\/(\S+)\//.exec(out.text)?.[1]
 
   before(() => {
@@ -89,7 +89,7 @@ describe('tracker rune, with the permissions the plugin ships', () => {
     assert.notEqual(id(first), id(again))
     assert.equal(text(`trackers/shop/tasks/${id(ask)}/TASK.md`), `---\ntitle: "Colours: at night"\ndescription: It can be read.\nstatus: waiting\ntags: [look, night]\n---\n${body}\n`)
     assert.deepEqual(fs.readdirSync(at(`trackers/shop/tasks/${id(ask)}`)).sort(), ['TASK.md', 'index.md'])
-    assert.match(id(ask), /^\d{4}-\d{2}-\d{2}-\d{4}-colours-at-night$/)
+    assert.match(id(ask), /^\d{4}-\d{2}-\d{2}-\d{9}-colours-at-night$/)
     assert.deepEqual([t('broken', '--all'), t('dead', '--all')].map(r => r.failed), [false, false], t('dead', '--all').text)
     assert.match(t('list').text, /\*\*shop\*\* \(3 tasks\) - Work on shop that has been agreed to\.\s+trackers\/shop\/$/m)
     const read = t('read', 'shop').text

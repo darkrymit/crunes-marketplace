@@ -44,7 +44,7 @@ END
 
 The title becomes its name. \`crunes run messenger archive <name>/<channel>\` puts one away as done, with \`--dropped\` as no longer relevant. To change one, edit its files, and its line in \`channels/index.md\` when title or description change.
 
-Without crunes, copy the shape of another message: a folder \`messages/<YYYY-MM-DD-HHMMSS>-<a few words>\` with \`MESSAGE.md\` and an \`index.md\` of its files. Take the time from \`date\`.
+Without crunes, copy the shape of another message: a folder \`messages/<YYYY-MM-DD-HHMMSSmmm>-<a few words>\` with \`MESSAGE.md\` and an \`index.md\` of its files. Take the time from the clock, to the millisecond: \`date +%Y-%m-%d-%H%M%S%3N\`.
 
 \`crunes run messenger broken <name>\` and \`crunes run messenger dead <name>\` show what was forgotten.
 `,

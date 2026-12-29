@@ -21,7 +21,7 @@ function number(last) {
 /** Whether a text speaks to somebody: `@ada`, and neither `@ada-two` nor `mail@ada`. */
 const speaksTo = (text, name) => new RegExp(`(?<![\\w@./-])@${name}(?![\\w-])`, 'i').test(text)
 
-/** The messages that lie in a folder of a channel, oldest first, and folders without one. A message is there once its MESSAGE.md is, which is written last. */
+/** The messages that lie in a folder of a channel, oldest first, and folders without one. */
 function inFolder(s, folder, address) {
   const files = under(s.files, folder)
   const ids = [...new Set(files.filter(f => f.includes('/')).map(f => f.split('/')[0]))].sort()
@@ -140,10 +140,10 @@ export function messaging({ find, resolved, read }, { bring }) {
     if (missing.length) throw new Error(`Nothing was sent. Still needed:\n${missing.map(x => `- ${x}`).join('\n')}`)
 
     const into = m ? `${m.dir}/thread` : `${s.dir}/messages`
-    const wanted = folderName(new Date(), message.title, 'message', true)
+    const wanted = folderName(new Date(), message.title, 'message')
     let id = wanted
-    for (let n = 2; await fs.exists(`${into}/${id}`); n++) id = `${wanted}-${n}`
-    const dir = `${into}/${id}`
+    // Made aside, where nobody looks, and then moved: a move fails when the name is taken, so two that are sent at once never share a folder.
+    const dir = `${into}/.${crypto.randomUUID()}`
     try {
       for (const c of copies) await fs.copy(c.from, `${dir}/${c.to}`)
       for (const f of folders) await fs.mkdir(`${dir}/${f}`)
@@ -153,6 +153,12 @@ export function messaging({ find, resolved, read }, { bring }) {
         if (!leadsTo(index, 'thread')) await fs.write(`${m.dir}/index.md`, addLine(index, THREAD))
       }
       await fs.write(`${dir}/${MAIN}`, `${header(message, 'from')}${body}\n`)
+      for (let n = 2; ; n++) {
+        try { await fs.move(dir, `${into}/${id}`); break } catch (e) {
+          if (!(await fs.exists(`${into}/${id}`))) throw e
+          id = `${wanted}-${n}`
+        }
+      }
     } catch (e) {
       await fs.remove(dir, { recursive: true })
       throw new Error(`Nothing was sent: ${e.message}`)

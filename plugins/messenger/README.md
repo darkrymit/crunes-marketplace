@@ -13,7 +13,7 @@ messengers/                                  the place
         CHANNEL.md                           title, description, status, tags, then why it exists
         index.md
         messages/
-          2026-12-29-220512-last-row/        a message
+          2026-12-29-220512417-last-row/        a message
             MESSAGE.md                       title, description, from, tags, then the text
             index.md
             thread/                          the answers, each like a message

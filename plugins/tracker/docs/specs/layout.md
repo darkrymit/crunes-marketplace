@@ -17,14 +17,14 @@ trackers/                                   the place, anywhere in the project
     index.md  README.md  AGENTS.md
     tasks/
       index.md                              open tasks: active, open, waiting
-      <YYYY-MM-DD-HHMM>-<words>/            one task
+      <YYYY-MM-DD-HHMMSSmmm>-<words>/            one task
         TASK.md
         index.md                            one line for every other file here
         references/                         to read: a log, an article, a longer text
         assets/                             to look at or use: a picture, data, a sample
     tasks-archive/
       index.md                              closed tasks, the last one closed on top
-      <YYYY-MM-DD-HHMM>-<words>/
+      <YYYY-MM-DD-HHMMSSmmm>-<words>/
 ```
 
 ## Tracker
@@ -48,9 +48,9 @@ Work on shop that has been agreed to.
 ```markdown
 # Tasks
 
-* [Import from the new carrier](2026-12-27-0910-new-carrier/TASK.md) - Parcels of the new carrier show up in the list.
-* [Export keeps the last row](2026-12-28-1912-export-last-row/TASK.md) - The yearly export has every booking.
-* [Dark colours](2026-12-28-2005-dark-colours/TASK.md) - The list can be read at night.
+* [Import from the new carrier](2026-12-27-091030125-new-carrier/TASK.md) - Parcels of the new carrier show up in the list.
+* [Export keeps the last row](2026-12-28-191230125-export-last-row/TASK.md) - The yearly export has every booking.
+* [Dark colours](2026-12-28-200530125-dark-colours/TASK.md) - The list can be read at night.
 ```
 
 ## Task
@@ -86,7 +86,7 @@ The last two lie in `tasks-archive/`, the others in `tasks/`.
 
 The text is plain Markdown without a heading at the top, because the title is one. `##` sections are free. Whatever else matters, such as who asked for it, what came of it or what was tried, is said in the text.
 
-The folder is named once, after the time and a few words of the title. The time comes from the clock (`date`), because AIs guess it wrong. `new` takes care of both. The name is the task's id: it stays when the title or the status changes, so that links to it keep working.
+The folder is named once, after the time, to the millisecond, and a few words of the title. The time comes from the clock (`date`), because AIs guess it wrong. `new` takes care of both. The name is the task's id: it stays when the title or the status changes, so that links to it keep working.
 
 A task names only files in its own folder, web addresses, and the code it is about. Every file has a line in the task's `index.md`. A folder needs only one line, `* [icons](assets/icons/) - The icons as they are today.`, and the files in it none.
 
@@ -147,7 +147,7 @@ END
 
 It prints the new folder. Files that matter go in with it, as often as needed: `--asset <file>` for pictures and data, `--reference <file>` for what is read. `--asset "icons/moon.svg=<file>: the new moon"` gives a file another name and says what it is. `crunes run tracker add <tracker>/<task> --asset <file>` adds one later. Every file has a line in the task's `index.md`; a folder needs only one. A task names nothing outside its folder except web addresses and the code it is about.
 
-Without crunes, copy the shape of another task: a folder `tasks/<YYYY-MM-DD-HHMM>-<a few words>` with `TASK.md` and an `index.md` of its files, and its line in `tasks/index.md`. Take the time from `date`.
+Without crunes, copy the shape of another task: a folder `tasks/<YYYY-MM-DD-HHMMSSmmm>-<a few words>` with `TASK.md` and an `index.md` of its files, and its line in `tasks/index.md`. Take the time from the clock, to the millisecond: `date +%Y-%m-%d-%H%M%S%3N`.
 
 The `status` of a task is one of these:
 - `open`: agreed to, not begun.

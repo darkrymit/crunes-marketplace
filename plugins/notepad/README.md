@@ -9,7 +9,7 @@ notepads/                                    the place
     index.md  README.md  AGENTS.md
     stickies/
       index.md                               one line for each sticky
-      2026-12-28-1912-late-parcels/          a sticky
+      2026-12-28-191230125-late-parcels/          a sticky
         STICKY.md                            title, description, status, tags, then the thought
         index.md                             one line for every other file here
         references/  assets/                 to read / to look at or use
@@ -44,7 +44,7 @@ The text comes on standard input. With `<<'END'` quotes, backticks and `$` need 
 | `archive <address>` | moves it to `stickies-archive/` as `done`, or with `--dropped` as `dropped` |
 | `restore <address>` | takes it out again as `open` |
 | `list` | every notepad with what its index says about it and how many stickies are open |
-| `read <address...>` | `read shop` shows the open stickies of shop, `read shop/2026-12-28-1912-late-parcels` one sticky in full with the names of its files. For a whole notepad: `--tag`, `--archive`, `--sort new\|old` |
+| `read <address...>` | `read shop` shows the open stickies of shop, `read shop/2026-12-28-191230125-late-parcels` one sticky in full with the names of its files. For a whole notepad: `--tag`, `--archive`, `--sort new\|old` |
 | `search <notepad> <words...>` | those that hold all the words, archived ones and text files in `references/` up to 500 kB included; `search --all <words...>` looks into every notepad |
 | `broken <address...>` | a named file that is missing or lies outside the sticky; a line in an index without a folder; `--all` for every notepad |
 | `dead <address...>` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing index.md; a missing README.md or AGENTS.md on the levels above the sticky; a status that does not fit the folder; `--all` for every notepad |
@@ -54,7 +54,7 @@ An address is `<notepad>` or `<notepad>/<sticky>`, where `<sticky>` is the whole
 `--asset` and `--reference` can be given several times, each as `[<new path>=]<file>[: <description>]`:
 
 ```bash
-crunes run notepad add shop/2026-12-28-1912-late-parcels --asset "icons/=~/Downloads/icons: The icons as they are today" --asset "icons/moon.svg=~/Desktop/moon-final.svg"
+crunes run notepad add shop/2026-12-28-191230125-late-parcels --asset "icons/=~/Downloads/icons: The icons as they are today" --asset "icons/moon.svg=~/Desktop/moon-final.svg"
 ```
 
 A folder comes in whole, up to 200 files. It has one line in `index.md`, and a file in it gets a line of its own only with a description. `icons/=: The icons we tried` makes the folder and its line without any file, to be filled later; git keeps an empty folder only once a file is in it. Nothing is overwritten: a name that is taken is an error, and then no file is copied. Hidden files are not taken.
@@ -90,7 +90,7 @@ Files are taken from the project, the desktop, the downloads and the temporary f
 Each gets one JSON object on its standard input and leaves alone what it does not know:
 
 ```json
-{ "event": "before_create_sticky", "dir": "notepads/shop/stickies/2026-12-28-1912-late-parcels",
+{ "event": "before_create_sticky", "dir": "notepads/shop/stickies/2026-12-28-191230125-late-parcels",
   "item": { "title": "Late parcels", "description": "…", "status": "open", "tags": ["idea"] } }
 ```
 

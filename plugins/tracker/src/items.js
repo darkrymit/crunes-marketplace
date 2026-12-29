@@ -159,10 +159,10 @@ export function titleWords(title) {
   return short
 }
 
-/** `2026-12-28-1912-late-parcels`: the time here, to the second if wanted, and the first words of the title. */
-export function folderName(now, title, fallback, seconds) {
+/** `2026-12-28-191230125-late-parcels`: the time here, to the millisecond so that names sort in the order they were made, and the first words of the title. */
+export function folderName(now, title, fallback) {
   const two = n => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}${seconds ? two(now.getSeconds()) : ''}-${titleWords(title) || fallback}`
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}${String(now.getMilliseconds()).padStart(3, '0')}-${titleWords(title) || fallback}`
 }
 
 /** `[<new path>=]<file>[: <description>]`, or `<folder>/=: <description>` without a file. A colon with a space after it cannot stand in a Windows path. */

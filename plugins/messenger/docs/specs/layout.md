@@ -22,12 +22,12 @@ messengers/                                 the place, anywhere in the project
         index.md                            one line for every other file here, and one for messages/
         assets/  references/                to look at or use / to read
         messages/
-          <YYYY-MM-DD-HHMMSS>-<words>/      one message
+          <YYYY-MM-DD-HHMMSSmmm>-<words>/      one message
             MESSAGE.md
             index.md                        one line for every other file here, and one for thread/
             assets/  references/
             thread/                         the answers, each like a message
-              <YYYY-MM-DD-HHMMSS>-<words>/
+              <YYYY-MM-DD-HHMMSSmmm>-<words>/
     channels-archive/                       those that had their time
       index.md
 ```
@@ -96,7 +96,7 @@ A channel and a thread show only these, so they have to tell whether a message i
 
 A name in `from` has small letters, numbers and `-`. `@ada` speaks to Ada.
 
-The folder is called after the time, to the second, and the first words of the title. The names give the order, so there is no list of messages: two that are sent at the same moment would write over each other's line. For the same reason `MESSAGE.md` is written last. A folder without it is a message that is still being sent.
+The folder is called after the time, to the millisecond, and the first words of the title. The names give the order, so there is no list of messages: two that are sent at the same moment would write over each other's line. `send` makes the folder aside, under a hidden name, and moves it into place when it is whole. When the name is taken already, it adds `-2`.
 
 An answer is a message that lies in `thread/` of the one it answers. It has no thread of its own. A message is never changed.
 
@@ -166,7 +166,7 @@ END
 
 The title becomes its name. `crunes run messenger archive <messenger>/<channel>` puts one away as done, with `--dropped` as no longer relevant. To change one, edit its files, and its line in `channels/index.md` when title or description change.
 
-Without crunes, copy the shape of another message: a folder `messages/<YYYY-MM-DD-HHMMSS>-<a few words>` with `MESSAGE.md` and an `index.md` of its files. Take the time from `date`.
+Without crunes, copy the shape of another message: a folder `messages/<YYYY-MM-DD-HHMMSSmmm>-<a few words>` with `MESSAGE.md` and an `index.md` of its files. Take the time from the clock, to the millisecond: `date +%Y-%m-%d-%H%M%S%3N`.
 
 `crunes run messenger broken <messenger>` and `crunes run messenger dead <messenger>` show what was forgotten.
 ~~~

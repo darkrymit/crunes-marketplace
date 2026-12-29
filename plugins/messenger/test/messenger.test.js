@@ -81,7 +81,7 @@ describe('messenger rune, with the permissions the plugin ships', () => {
     const body = '@ada look at `src/x.js`, "please" $now, and assets/log.txt.'
     put('log.txt', 'nine rows')
     first = sent(say(body, 'send', 'app/export', ...head('Last row: cut off', 'ben', '--tags', '#Bug, rows', '--asset', 'log.txt: The rows')))
-    assert.match(first, /^app\/export\/\d{4}-\d{2}-\d{2}-\d{6}-last-row-cut-off$/)
+    assert.match(first, /^app\/export\/\d{4}-\d{2}-\d{2}-\d{9}-last-row-cut-off$/)
     assert.equal(text(`${folder(first)}/MESSAGE.md`), `---\ntitle: "Last row: cut off"\ndescription: "About: Last row: cut off"\nfrom: ben\ntags: [bug, rows]\n---\n${body}\n`)
     assert.equal(text(`${folder(first)}/index.md`), '# Files\n\n* [MESSAGE.md](MESSAGE.md) - What was said.\n* [log.txt](assets/log.txt) - The rows\n')
     const answer = sent(say('Yes, mine.', 'send', first, ...head('Mine', 'ada-two')))
@@ -141,11 +141,22 @@ describe('messenger rune, with the permissions the plugin ships', () => {
     fs.readdirSync(at(list)).filter(f => f.startsWith('2020')).forEach(f => fs.rmSync(at(`${list}/${f}`), { recursive: true }))
   })
 
+  it('lists messages in the order they were sent, however fast they come', () => {
+    const titles = ['Delta', 'Charlie', 'Bravo', 'Alpha']
+    for (const title of titles) sent(say('x', 'send', 'app/export-the-yearly-one', ...head(title, 'ben', '--tags', 'fast')))
+    assert.deepEqual([...t('read', 'app/export-the-yearly-one', '--tag', 'fast').text.matchAll(/^- \*\*(.*?)\*\*/gm)].map(m => m[1]), titles)
+  })
+
   it('loses nothing when several send at the same moment', async () => {
     const before = fs.readdirSync(at(`${folder(first)}/thread`)).length
     const send = from => new Promise(done => { const p = spawn(process.execPath, [cli, '-p', 'run', 'messenger', 'send', first, 'At once', '--description', 'x', '--from', from], { cwd }); p.on('close', done); p.stdin.end(`From ${from}.`) })
-    assert.deepEqual(await Promise.all(['ann', 'bob', 'cem', 'dan'].map(send)), [0, 0, 0, 0])
-    assert.equal(fs.readdirSync(at(`${folder(first)}/thread`)).length, before + 4)
+    const names = ['ann', 'bob', 'cem', 'dan', 'eve', 'fay', 'gil', 'hal']
+    assert.deepEqual(await Promise.all(names.map(send)), names.map(() => 0))
+    const now = fs.readdirSync(at(`${folder(first)}/thread`))
+    assert.equal(now.length, before + names.length)
+    assert.ok(now.every(f => !f.startsWith('.')), now.join())
+    const said = now.map(f => text(`${folder(first)}/thread/${f}/MESSAGE.md`)).join()
+    for (const name of names) assert.match(said, new RegExp(`From ${name}\\.`))
     assert.equal(text(`${folder(first)}/index.md`).match(/thread\//g).length, 1)
     fine()
   })

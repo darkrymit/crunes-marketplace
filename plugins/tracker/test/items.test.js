@@ -80,11 +80,10 @@ describe('items.js', () => {
   })
 
   it('names a folder after the time here and the first words', () => {
-    const now = new Date(2026, 0, 2, 3, 4)
-    assert.equal(folderName(now, "Don't lose: the Größe of café!", 'task'), '2026-01-02-0304-dont-lose-the-grosse-of-cafe')
-    assert.equal(folderName(new Date(2026, 0, 2, 3, 4, 5), 'A b', 'task', true), '2026-01-02-030405-a-b')
-    assert.equal(folderName(now, 'Привіт', 'task'), '2026-01-02-0304-task')
-    assert.ok(folderName(now, 'x'.repeat(200), 'task').length < 60)
+    const now = new Date(2026, 0, 2, 3, 4, 5, 6)
+    assert.equal(folderName(now, "Don't lose: the Größe of café!", 'task'), '2026-01-02-030405006-dont-lose-the-grosse-of-cafe')
+    assert.equal(folderName(now, 'Привіт', 'task'), '2026-01-02-030405006-task')
+    assert.ok(folderName(now, 'x'.repeat(200), 'task').length < 65)
   })
 
   it('writes front matter that says the same when it is read', () => {
