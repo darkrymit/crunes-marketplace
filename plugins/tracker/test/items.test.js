@@ -1,14 +1,14 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { frontMatter, parseItem, nameIn, itemLine, namedFiles, brokenNames, brokenLines, itemFaults, listedItems, listFaults, matches, pick } from '../src/items.js'
+import { frontMatter, parseItem, nameIn, itemLine, namedFiles, brokenNames, brokenLines, itemFaults, listedItems, listFaults, matches, pick, statusFaults, folderName, header, withStatus, addLine, removeLine } from '../src/items.js'
 
 const MAIN = 'TASK.md'
-const whole = (more = {}) => ({ id: '2026-01-01-0900-a', title: 'A', description: 'About a.', author: 'owner', tags: [], body: 'x', files: ['TASK.md', 'README.md', 'AGENTS.md'], list: '', ...more })
+const whole = (more = {}) => ({ id: '2026-01-01-0900-a', title: 'A', description: 'About a.', status: 'open', tags: [], body: 'x', files: ['TASK.md', 'README.md', 'AGENTS.md'], list: '', ...more })
 
 describe('items.js', () => {
   it('reads front matter as people write it', () => {
-    assert.deepEqual(parseItem('---\r\ntitle: Time: 9:30\r\ndescription: "What # and : do"\r\nauthor: owner\r\ntags:\r\n  - Pi\r\n  - "#idea"\r\n---\r\n\r\nHello\r\n'),
-      { title: 'Time: 9:30', description: 'What # and : do', author: 'owner', tags: ['pi', 'idea'], body: 'Hello' })
+    assert.deepEqual(parseItem('---\r\ntitle: Time: 9:30\r\ndescription: "What # and : do"\r\nstatus: open\r\ntags:\r\n  - Pi\r\n  - "#idea"\r\n---\r\n\r\nHello\r\n'),
+      { title: 'Time: 9:30', description: 'What # and : do', status: 'open', tags: ['pi', 'idea'], body: 'Hello' })
     assert.equal(parseItem('---\ntitle: a\ndescription: >-\n  One sentence\n  on two lines.\ntags: [x, y]\n---\n').description, 'One sentence on two lines.')
     assert.deepEqual(parseItem('---\ntags: [x, y]\n---\n').tags, ['x', 'y'])
     assert.equal(parseItem('just text').title, '')
@@ -38,7 +38,7 @@ describe('items.js', () => {
 
   it('names everything an item misses', () => {
     assert.deepEqual(itemFaults(whole(), MAIN), [])
-    assert.deepEqual(itemFaults(whole({ title: '', description: '', body: '', files: [MAIN] }), MAIN), ['no title', 'no description', 'no text', 'no README.md', 'no AGENTS.md'])
+    assert.deepEqual(itemFaults(whole({ title: '', description: '', status: '', body: '', files: [MAIN] }), MAIN), ['no title', 'no description', 'no status', 'no text', 'no README.md', 'no AGENTS.md'])
     const files = [...whole().files, 'assets/a.png', 'loose.txt']
     assert.deepEqual(itemFaults(whole({ files }), MAIN), ['has files and no index.md', 'TASK.md names neither assets/a.png nor index.md', 'TASK.md names neither loose.txt nor index.md'])
     assert.deepEqual(itemFaults(whole({ files, body: 'All files: index.md', list: '* [a](assets/a.png)' }), MAIN), ['loose.txt has no line in its index.md'])
@@ -60,7 +60,43 @@ describe('items.js', () => {
   })
 
   it('knows the order of an index and the heading above each line', () => {
-    const listed = listedItems('# Tasks\n\n## Doing\n* [A](a/TASK.md) - x\n\n## Next\n* [B](b/TASK.md)\n* [other](b/STICKY.md)\n', MAIN)
-    assert.deepEqual([...listed].map(([id, l]) => [id, l.place, l.heading]), [['a', 0, 'Doing'], ['b', 1, 'Next']])
+    const listed = listedItems('# Tasks\n\n## Active\n* [A](a/TASK.md) - x\n\n## Open\n* [B](b/TASK.md)\n* [other](b/STICKY.md)\n', MAIN)
+    assert.deepEqual([...listed].map(([id, l]) => [id, l.place, l.heading]), [['a', 0, 'Active'], ['b', 1, 'Open']])
+  })
+
+  it('finds a status that does not fit', () => {
+    for (const [status, archived, heading] of [['open', false, 'Open'], ['waiting', false, undefined], ['done', true, '']]) assert.deepEqual(statusFaults({ status }, archived, heading), [], status)
+    for (const [status, archived, heading, says] of [['soon', false, 'Open', /not one of/], ['open', true, '', /lies in the archive/], ['done', false, '', /does not lie in the archive/], ['active', false, 'Open', /stands under "Open"/]]) assert.match(statusFaults({ status }, archived, heading).join(), says)
+  })
+
+  it('names a folder after the time here and the first words', () => {
+    const now = new Date(2026, 0, 2, 3, 4)
+    assert.equal(folderName(now, "Don't lose: the Größe of café!", 'task'), '2026-01-02-0304-dont-lose-the-grosse-of-cafe')
+    assert.equal(folderName(now, 'Привіт', 'task'), '2026-01-02-0304-task')
+    assert.ok(folderName(now, 'x'.repeat(200), 'task').length < 60)
+  })
+
+  it('writes front matter that says the same when it is read', () => {
+    for (const title of ['Plain', 'Time: 9:30', 'yes', '2026', '# not a comment', 'a # b', '"quoted"', "it's", '- dash', 'ends:', '[x]', 'back\\slash', '@at']) {
+      const s = { title, description: title, status: 'open', tags: ['a', 'c:d'] }
+      assert.deepEqual(parseItem(header(s) + 'x'), { ...s, body: 'x' }, title)
+    }
+    assert.match(header({ title: 'Plain words', description: 'One (two).', status: 'open', tags: [] }), /^---\ntitle: Plain words\ndescription: One \(two\)\.\nstatus: open\n---\n$/)
+  })
+
+  it('changes the status and nothing else', () => {
+    assert.equal(withStatus('---\r\ntitle: a\r\nstatus: open # now\r\nmine: 1\r\n---\r\nstatus: stays\r\n', 'done'), '---\r\ntitle: a\r\nstatus: done\r\nmine: 1\r\n---\r\nstatus: stays\r\n')
+    assert.equal(withStatus('---\ntitle: a\n---\nx', 'done'), '---\ntitle: a\nstatus: done\n---\nx')
+  })
+
+  it('adds a line to an index and takes it out, and leaves the rest alone', () => {
+    const index = '# Tasks\n\n## Active\n\n## Open\n* [A](a/TASK.md) - x\n\n## Waiting\n\nMy own words.\n'
+    const more = addLine(index, '* [B](b/TASK.md)', 'Open')
+    assert.equal(more, index.replace('- x\n', '- x\n* [B](b/TASK.md)\n'))
+    assert.equal(removeLine(more, 'b', MAIN), index)
+    assert.match(addLine(index, '* [B](b/TASK.md)', 'Active'), /## Active\n\* \[B\]/)
+    assert.match(addLine('# Tasks\n', '* [B](b/TASK.md)', 'Open'), /# Tasks\n\n## Open\n\* \[B\]\(b\/TASK\.md\)\n$/)
+    assert.equal(addLine('# Stickies\n', '* [B](b)', null, true), '# Stickies\n\n* [B](b)\n')
+    assert.equal(addLine('# S\n\n* [A](a)\n', '* [B](b)', null, true), '# S\n\n* [B](b)\n* [A](a)\n')
   })
 })

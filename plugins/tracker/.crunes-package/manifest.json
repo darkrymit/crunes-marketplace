@@ -4,18 +4,21 @@
   "runes": {
     "tracker": {
       "name": "Tracker",
-      "description": "Read and check trackers: list, read, search, broken, dead (writes nothing)",
+      "description": "Trackers with tasks: write, list, read, search, archive and check them",
       "vars": {
         "roots": [
           "**/trackers"
-        ]
+        ],
+        "hooks": []
       },
       "run": {
         "command": "src/index.rune.js",
         "permissions": {
           "allow": [
             "fs.glob:${vars:roots}/**",
-            "fs.read:${vars:roots}/**"
+            "fs.read:${vars:roots}/**",
+            "fs.write:${vars:roots}/**",
+            "rune.run:${vars:hooks}"
           ],
           "deny": []
         }

@@ -18,19 +18,19 @@ A task says what comes next, and it is no permission to start. An AI still says 
 
 ## Few states
 
-A task is being done, is next, or waits. In the end it is done or dropped. The order of the next ones is their priority, because a list of ten things that are all "high" says nothing about the morning.
+A task is open, active or waiting. In the end it is done or dropped. The order of the open ones is their priority, because a list of ten things that are all "high" says nothing about the morning.
 
-A waiting task says what it waits for. "Later" is no answer, since nothing ever happens that is called later. Often it waits for the owner. Then it carries the question itself, so that they can answer without opening anything else.
+A waiting task says what it waits for. "Later" is no answer, since nothing ever happens that is called later. Often it waits for the owner. Then its text begins with the question, and the list shows it, so that they can answer without opening anything else.
 
 ## Closed is not gone
 
-A closed task moves to the archive with one sentence on what came of it. When the same idea turns up again, somebody can find out that it was dropped, and why.
+A closed task moves to the archive, with what came of it at the end of its text. When the same idea turns up again, somebody can find out that it was dropped, and why.
 
 ## Small at first
 
-There is no inbox, no date and no link between tasks. Each of these is useful somewhere. They are added when working with the tracker shows that one is missing, because every field has to be kept true by hand.
+There is no inbox, no date, no link between tasks and no comment. A task has a title, a sentence, a status and tags, and everything else is said in its text. Each of those is useful somewhere. They are added when working with the tracker shows that one is missing, because every field has to be kept true by hand.
 
-A task and a sticky have the same shape: a folder with one main file. So a thought becomes a task by moving its folder.
+A task and a sticky have the same shape: a folder with one main file. So a thought and the task made from it read alike.
 
 ## Where it stops
 

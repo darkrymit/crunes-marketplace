@@ -1,6 +1,6 @@
 # Crunes Plugin: tracker
 
-Reads and checks trackers. A tracker holds tasks: work that has been agreed to, and where each piece stands. A task is a folder with a `TASK.md`, and a tracker is a folder whose `index.md` says `tracker: <name>`. Everything is plain Markdown: a person or an AI writes it as normal files, and this plugin never writes.
+Writes, reads and checks trackers. A tracker holds tasks: work that has been agreed to, and where each piece stands. A task is a folder with a `TASK.md`, and a tracker is a folder whose `index.md` says `tracker: <name>`. Everything is plain Markdown that can also be written and changed by hand.
 
 ```text
 trackers/                                    the place
@@ -8,9 +8,9 @@ trackers/                                    the place
   shop/                                      a tracker
     index.md  README.md  AGENTS.md
     tasks/
-      index.md                               one line for each task, under Doing, Next or Waiting
+      index.md                               one line for each task, under Active, Open or Waiting
       2026-12-28-1912-late-parcels/          a task
-        TASK.md                              title, description, author, state, then what to do
+        TASK.md                              title, description, status, tags, then what to do
         README.md  AGENTS.md
         index.md                             once there are files in references/ or assets/
         references/  assets/                 to read / to look at or use
@@ -28,24 +28,28 @@ What a tracker is for and how its files look, with templates to copy, comes with
 
 ## Commands
 
-```text
-crunes run tracker
-├── list [tracker] [--tag <tag>] [--archive]
-├── read <task>
-├── search <words...>
-├── broken [tracker]
-└── dead [tracker]
+```bash
+crunes run tracker init shop
+crunes run tracker new "Late parcels" --description "A late parcel is seen in time." --tags idea <<'END'
+I only notice it when it's too late.
+END
 ```
 
-| Command | Shows |
-|---|---|
-| `list` | open tasks: questions for the owner, doing, next, waiting, each in the order of `tasks/index.md`; with `--archive` the closed ones with their result |
-| `read` | `TASK.md` and the names of its files. `<task>` is the folder name or a part of it; when several fit, their names |
-| `search` | tasks that hold all the words, archived ones and text files in `references/` up to 500 kB included |
-| `broken` | a named file that is missing or lies outside the task; a line in an index without a folder |
-| `dead` | a task without a line in the `index.md` beside it, with the line to paste; a line that no longer says the same; an extra file nobody names; a task without title, description or text, or without README.md or AGENTS.md; a state that does not fit the folder or the heading; a waiting task without `question` or `waiting_for`; a closed one without `result` |
+The text comes on standard input. With `<<'END'` quotes, backticks and `$` need no care, as long as the text has no line that says only `END`.
 
-`[tracker]` is the tracker's name, or its folder when two share a name. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
+| Command | Does |
+|---|---|
+| `init <name>` | makes a tracker with its index, README and AGENTS, in the folder where the others are or in `trackers/`; `--at` names another |
+| `new [title]` | makes a task in one step: the folder with the time, `TASK.md`, README, AGENTS and the line in the index. `--description`, `--tags a,b`, `--status open\|active\|waiting`, and `--in <tracker>` when there are several. Lists everything that is missing and then writes nothing |
+| `archive <task>` | moves it to `tasks-archive/` as `done`, or with `--dropped` as `dropped`; a text on standard input is added at its end |
+| `restore <task>` | takes it out again as `open` |
+| `list` | the tasks that wait with what they wait for, the active and the open ones; `--archive`, `--tag` |
+| `read <task>` | `TASK.md` and the names of its files |
+| `search <words...>` | those that hold all the words, archived ones and text files in `references/` up to 500 kB included |
+| `broken` | a named file that is missing or lies outside the task; a line in an index without a folder |
+| `dead` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing README.md or AGENTS.md on any level; a status that does not fit the folder or the heading |
+
+`<task>` is the folder name or a part of it. There is no command for editing: change the files, and `dead` says when a line no longer fits. `[tracker]` is the tracker's name, or its folder when two share a name. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
 
 `broken` looks at links, at `references/…` and `assets/…`, and at paths in backticks that start with `../`, `~/` or a drive letter. Any other path, such as `src/report.js`, counts as part of the text. Code blocks are left out.
 
@@ -63,8 +67,31 @@ Every folder called `trackers` is found, however deep it lies below the one you 
 }
 ```
 
-This list replaces the default one, so repeat what should stay, or write `roots+` to add to it. The permissions follow it. A project that lists its own `allow` replaces those, and then needs `fs.glob:<root>/**` and `fs.read:<root>/**` for each root.
+This list replaces the default one, so repeat what should stay, or write `roots+` to add to it. The permissions follow it. A project that lists its own `allow` replaces those, and then needs `fs.glob:<root>/**`, `fs.read:<root>/**` and `fs.write:<root>/**` for each root.
+
+## Hooks
+
+`hooks` names runes that are told what happens, one after another:
+
+```json
+{ "runes": { "crunes@tracker:tracker": { "vars": { "hooks": ["check-titles", "my-market@team:log"] } } } }
+```
+
+Each gets one JSON object on its standard input and leaves alone what it does not care about:
+
+```json
+{ "event": "before_create", "kind": "task", "plugin": "crunes@tracker:tracker", "in": "shop", "dir": "trackers/shop/tasks/2026-12-28-1912-late-parcels",
+  "item": { "id": "2026-12-28-1912-late-parcels", "title": "Late parcels", "description": "…", "status": "open", "tags": ["idea"] } }
+```
+
+| Event | When a hook fails |
+|---|---|
+| `before_create`, `before_archive` | nothing happens, and its message is shown |
+| `after_create` | what was just made is taken back |
+| `after_archive`, `after_restore` | it is reported, and nothing is undone |
+
+`kind` is `task`, or `tracker` for `init`. What a hook prints is shown below the result. A program in another language works too: give it an entry in the project's config whose `run.command` is that program. A file changed by hand tells no hook.
 
 ## Permissions
 
-`fs.glob` and `fs.read` for the folders in `roots`, nothing else.
+`fs.glob`, `fs.read` and `fs.write` for the folders in `roots`, and `rune.run` for the runes in `hooks`.

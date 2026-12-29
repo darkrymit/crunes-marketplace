@@ -50,8 +50,8 @@ crunes library install crunes@db
 | Plugin | What it does |
 |---|---|
 | [`knowledge-base`](plugins/knowledge-base) | Reads and checks knowledge bases in Markdown: what exists, what is in them, broken links and pages nobody links to. Reads `docs/knowledge-bases` out of the box; other folders are named in `vars.roots`. |
-| [`notepad`](plugins/notepad) | Reads and checks notepads: stickies with thoughts worth keeping that nobody has agreed to work on yet. |
-| [`tracker`](plugins/tracker) | Reads and checks trackers: tasks that have been agreed to, and where each one stands. |
+| [`notepad`](plugins/notepad) | Writes, finds and checks stickies: thoughts worth keeping that nobody has agreed to work on yet. |
+| [`tracker`](plugins/tracker) | Writes, finds and checks tasks that have been agreed to, and where each one stands. |
 | [`qdev`](plugins/qdev) | Quarkus Dev UI CLI — logs, health, config, flyway, cache, scheduler, endpoints, graphql, openapi, dev-services and datasources. Read-only by default; mutating commands are opted into through `qdev.enable`. |
 | [`db`](plugins/db) | Browse and query named PostgreSQL and MySQL databases (`tables`, `describe`, `counts`, `explain`, `query`, REPL) — read-only by default. |
 

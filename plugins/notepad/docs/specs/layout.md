@@ -6,7 +6,7 @@ tags: [notepad, stickies, folders, templates, files]
 ---
 # Notepad layout
 
-A sticky is a thought worth keeping that nobody has agreed to work on. It is a folder of plain Markdown files, and it lies in a notepad, which is a folder too. People and AIs write both without a tool.
+A sticky is a thought worth keeping that nobody has agreed to work on. It is a folder of plain Markdown files, and it lies in a notepad, which is a folder too. Both can be written without a tool.
 
 ## Tree
 
@@ -23,7 +23,7 @@ notepads/                                   the place, anywhere in the project
         index.md                            once there are files in references/ or assets/
         references/                         to read: a log, an article, a longer text
         assets/                             to look at or use: a picture, data, a sample
-    stickies-archive/                       once there is something to archive
+    stickies-archive/                       those that had their time
       index.md
       <YYYY-MM-DD-HHMM>-<words>/
 ```
@@ -41,6 +41,7 @@ notepad: shop
 Thoughts about shop that nobody has agreed to work on yet.
 
 * [Stickies](stickies/index.md) - The thoughts, newest first.
+* [Archive](stickies-archive/index.md) - Those that had their time.
 ```
 
 `stickies/index.md` has one line for each sticky, newest first, with the title and description from its `STICKY.md`.
@@ -59,7 +60,7 @@ There can be several notepads beside each other. A new one is for stickies that 
 ---
 title: Ping for late parcels
 description: Hear about a late parcel in time.
-author: owner
+status: open
 tags: [idea]
 ---
 I only notice it when it's too late. The list shows it, see `assets/list.png`.
@@ -69,72 +70,123 @@ I only notice it when it's too late. The list shows it, see `assets/list.png`.
 |---|---|
 | `title` | required |
 | `description` | required, one sentence on what it is about |
-| `author` | who started the thought, also when somebody else wrote it down |
+| `status` | required, one of the five below |
 | `tags` | optional; look first which ones the notepad already uses |
 
-The folder is named once, after the time and a few words of the title. The time comes from the clock (`date`), because AIs guess it wrong. The name is the sticky's id: it stays when the title changes, so that links to it keep working.
+| Status | |
+|---|---|
+| `open` | a thought, nobody is at it |
+| `active` | somebody is looking into it |
+| `waiting` | put aside until something happens |
+| `done` | it had its time, for example because it became a task |
+| `dropped` | no longer relevant |
+
+The last two lie in `stickies-archive/`, the others in `stickies/`.
+
+The text is plain Markdown without a heading at the top, because the title is one. `##` sections are free. Whatever else matters, such as who asked for it, what came of it or what was tried, is said in the text.
+
+The folder is named once, after the time and a few words of the title. The time comes from the clock (`date`), because AIs guess it wrong. `new` takes care of both. The name is the sticky's id: it stays when the title changes, so that links to it keep working.
 
 A sticky names only files in its own folder. What matters in a chat, a session's folder or a web page is told in the text or copied in; the web address may stand beside it. A file in `references/` or `assets/` has a line in the sticky's `index.md`, and `STICKY.md` names the file or the index.
 
-## Changing and deleting
+## Changing and archiving
 
-A sticky is changed, moved and deleted like any other file, and its line in `stickies/index.md` is changed in the same step. One that has had its time, but may be worth finding again, moves to `stickies-archive/` with its line.
+A sticky is changed by editing its files. When its title or description changes, so does its line in `stickies/index.md`.
 
-When somebody agrees to do what it says, it becomes a task: its folder moves to a tracker, and `STICKY.md` becomes `TASK.md`.
+One that has had its time moves to `stickies-archive/` with its line, and its status becomes `done` or `dropped`: `crunes run notepad archive <sticky>`. When somebody agrees to do what it says, a task is made from it in a tracker, and the sticky is archived.
 
 ## Templates
 
+`crunes run notepad init <name>` and `crunes run notepad new` write these files. They may be adapted when a notepad or a sticky needs more explanation.
+
 `notepads/README.md`
 
-```markdown
+~~~markdown
 # Notepads
 Each folder here is a notepad with stickies: thoughts worth keeping that nobody has agreed to work on yet. The text of a sticky is in its `STICKY.md`.
-```
+~~~
 
 `notepads/AGENTS.md`
 
-```markdown
+~~~markdown
 # AGENTS.md
 - Do not start work because a sticky suggests it. Ask first.
 - To write a sticky, follow the `AGENTS.md` of its notepad.
-- A new notepad is a folder whose `index.md` begins with `notepad: <name>` as front matter. Give it a line in [index.md](index.md).
-```
+- A new notepad: `crunes run notepad init <name>`. Without crunes it is a folder whose `index.md` begins with `notepad: <name>` as front matter, and a line in [index.md](index.md).
+~~~
+
+`notepads/index.md`
+
+~~~markdown
+# Notepads
+
+Each folder here is a notepad with thoughts nobody has agreed to work on yet.
+~~~
 
 `<notepad>/README.md`
 
-```markdown
+~~~markdown
 # Notepad: <notepad>
 Thoughts about <notepad> that nobody has agreed to work on yet. [stickies/](stickies/index.md) lists them.
-```
+~~~
 
 `<notepad>/AGENTS.md`
 
-```markdown
+~~~markdown
 # AGENTS.md
 Do not start work because a sticky suggests it. Ask first.
 
-To write one:
-1. Run `date` and make a folder `stickies/<YYYY-MM-DD-HHMM>-<a few words>`. Never rename it later.
-2. Write `STICKY.md`. Its front matter has `title`, `description` (one sentence), `author` (who started the thought) and, if useful, `tags`. Below comes the thought in the words it was said in, then what one needs to know to understand it.
-3. Copy in the files that matter: `references/` for what is read, `assets/` for pictures and data. List them in an `index.md` in the sticky's folder. Name nothing outside that folder except web addresses.
-4. Add a `README.md` with the line "A sticky: a thought nobody has agreed to work on yet. The text is in [STICKY.md](STICKY.md)." and an `AGENTS.md` with the line "Do not start work because of this sticky. Ask first. Its folder is never renamed."
-5. Add its line on top of `stickies/index.md`: `* [title](folder/STICKY.md) - description`.
+To write one, with crunes:
 
-After changing or deleting a sticky, correct that line too. To archive one, move its folder to `stickies-archive/` and its line to the `index.md` there.
-
-With crunes installed, `crunes run notepad broken` and `crunes run notepad dead` show what was forgotten.
+```bash
+crunes run notepad new "a few words" --description "one sentence on what it is about" --tags idea <<'END'
+The thought in the words it was said in, then what one needs to know to understand it.
+END
 ```
+
+It prints the new folder. Files that matter go in there: `references/` for what is read, `assets/` for pictures and data, both listed in an `index.md` beside them. A sticky names nothing outside its folder except web addresses.
+
+Without crunes, copy the shape of another sticky: a folder `stickies/<YYYY-MM-DD-HHMM>-<a few words>` with `STICKY.md`, `README.md` and `AGENTS.md`, and its line on top of `stickies/index.md`. Take the time from `date`.
+
+To change one, edit its files, and its line in the index when title or description change. A folder is never renamed. `crunes run notepad archive <sticky>` puts one away as done, with `--dropped` as no longer relevant.
+
+`crunes run notepad broken` and `crunes run notepad dead` show what was forgotten.
+~~~
+
+`<notepad>/index.md`
+
+~~~markdown
+---
+notepad: <notepad>
+---
+# <notepad>
+
+Thoughts about <notepad> that nobody has agreed to work on yet.
+
+* [Stickies](stickies/index.md) - The thoughts, newest first.
+* [Archive](stickies-archive/index.md) - Those that had their time.
+~~~
+
+`<notepad>/stickies/index.md`
+
+~~~markdown
+# Stickies
+~~~
+
+`<notepad>/stickies-archive/index.md`
+
+~~~markdown
+# Archive
+~~~
 
 `<sticky>/README.md`
 
-```markdown
+~~~markdown
 A sticky: a thought nobody has agreed to work on yet. The text is in [STICKY.md](STICKY.md).
-```
+~~~
 
 `<sticky>/AGENTS.md`
 
-```markdown
+~~~markdown
 Do not start work because of this sticky. Ask first. Its folder is never renamed.
-```
-
-The templates may be adapted when a notepad or a sticky needs more explanation.
+~~~

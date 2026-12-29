@@ -14,7 +14,7 @@ A sticky is for such a thought: worth keeping, and nobody has agreed to work on 
 
 A **whiteboard**, or whatever list an AI keeps while it works, holds what is still open in the session under way, and ends with it. The [**tracker**](knowledge-base:tracker/vision/tracker.md) holds work somebody has agreed to do, with its state. A **sticky** holds what nobody has agreed to.
 
-Most stickies suggest doing something, so that is no way to tell them from tasks. What counts is whether somebody said yes. Once they do, the sticky becomes a task and leaves the notepad. Until then an AI that reads "we should rewrite the export" does not start rewriting it. It asks.
+Most stickies suggest doing something, so that is no way to tell them from tasks. What counts is whether somebody said yes. Once they do, a task is made from it, and the sticky moves to the archive. Until then an AI that reads "we should rewrite the export" does not start rewriting it. It asks.
 
 ## Where a notepad lies
 
@@ -36,11 +36,13 @@ A notepad can only be looked through if its list is complete, and AIs forget to 
 
 A sticky that has had its time moves to the archive beside the others. It is out of view there and a search still finds it.
 
-## Why the tool only reads
+## One command, and the rest by hand
 
-A first version had commands that wrote. The one for a new sticky alone had eight settings, only to make a file an AI writes anyway, and it had to know where one team kept its sessions. So people and AIs write stickies as normal files, and the tool lists, reads, searches and checks them.
+A sticky has to be quick to write, or the thought is gone. One command makes all of it: the folder with the time, the files around the text and the line in the list. Those are the parts an AI gets wrong or forgets. The text it writes itself.
 
-The price is that whoever writes has to get the time and the line in the list right. The check finds a missing line, but not a wrong time.
+There is no command for changing one, because an AI can edit a file. A first version of this tool had one command with eight settings. The settings went, the command stayed.
+
+Whoever wants more than the plain files names a hook, a rune that is told whenever a sticky is made or archived. What somebody changes by hand it does not hear about.
 
 ## Where it stops
 

@@ -101,7 +101,7 @@ describe('knowledge-base (E2E isolate)', () => {
         const [name, folder, page] = reference.split('/')
         const index = fs.readFileSync(path.join(plugins, name, 'docs', folder, 'index.md'), 'utf8').replaceAll('\r\n', '\n')
         assert.ok(index.includes(`* [${title}](/${folder}/${page}.md) - ${description}\n`), `${reference} in its index`)
-        assert.doesNotMatch(text.replace(/```[\s\S]*?```|`[^`\n]*`/g, ''), /\]\(knowledge-base:/, `${reference} has its links as references`)
+        assert.doesNotMatch(text.replace(/~~~[\s\S]*?~~~|```[\s\S]*?```|`[^`\n]*`/g, ''), /\]\(knowledge-base:/, `${reference} has its links as references`)
       }
       assert.match(pages.find(p => p.reference === 'knowledge-base/recipes/begin').text, /folders of this project: `docs\/knowledge-bases`/)
       assert.match(pages.find(p => p.reference === 'knowledge-base/recipes/links').text, /knowledge-base broken --all/)
@@ -113,7 +113,7 @@ describe('knowledge-base (E2E isolate)', () => {
   it('keeps every layout free of links to other pages, because projects copy it', () => {
     const plugins = path.resolve(__dirname, '../..')
     for (const name of ['knowledge-base', 'notepad', 'tracker']) {
-      const text = fs.readFileSync(path.join(plugins, name, 'docs/specs/layout.md'), 'utf8').replace(/```[\s\S]*?```|`[^`\n]*`/g, '')
+      const text = fs.readFileSync(path.join(plugins, name, 'docs/specs/layout.md'), 'utf8').replace(/~~~[\s\S]*?~~~|```[\s\S]*?```|`[^`\n]*`/g, '')
       assert.deepEqual(text.match(/\]\((?!https?:)[^)]*\)/g) ?? [], [], name)
     }
   })

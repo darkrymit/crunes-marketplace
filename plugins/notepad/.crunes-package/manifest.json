@@ -4,18 +4,21 @@
   "runes": {
     "notepad": {
       "name": "Notepad",
-      "description": "Read and check notepads and their stickies: list, read, search, broken, dead (writes nothing)",
+      "description": "Notepads with stickies: write, list, read, search, archive and check them",
       "vars": {
         "roots": [
           "**/notepads"
-        ]
+        ],
+        "hooks": []
       },
       "run": {
         "command": "src/index.rune.js",
         "permissions": {
           "allow": [
             "fs.glob:${vars:roots}/**",
-            "fs.read:${vars:roots}/**"
+            "fs.read:${vars:roots}/**",
+            "fs.write:${vars:roots}/**",
+            "rune.run:${vars:hooks}"
           ],
           "deny": []
         }

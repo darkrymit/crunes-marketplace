@@ -18,8 +18,8 @@
     },
     {
       "name": "notepad",
-      "description": "Read and check notepads: thoughts worth keeping that nobody has agreed to work on yet",
-      "version": "1.0.1",
+      "description": "Notepads: write, find and check stickies, thoughts worth keeping that nobody has agreed to work on yet",
+      "version": "2.0.0",
       "author": {
         "name": "darkrymit"
       },
@@ -28,8 +28,8 @@
     },
     {
       "name": "tracker",
-      "description": "Read and check trackers: work that has been agreed to, and where each piece stands",
-      "version": "1.0.1",
+      "description": "Trackers: write, find and check tasks that have been agreed to, and where each one stands",
+      "version": "2.0.0",
       "author": {
         "name": "darkrymit"
       },

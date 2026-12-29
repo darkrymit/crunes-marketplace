@@ -5,29 +5,33 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { templates } from '../src/templates.js'
 
 const pluginDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const besideThis = path.resolve(pluginDir, '../../../crunes-cli/dist/cli.js')
 const cli = fs.existsSync(besideThis) ? besideThis : fileURLToPath(import.meta.resolve('@darkrymit/crunes-cli'))
 const { runes: { notepad: shipped } } = JSON.parse(fs.readFileSync(path.join(pluginDir, '.crunes-package', 'manifest.json'), 'utf8'))
 
-describe('the plugin stands on its own and only reads', () => {
-  it('has no word of one setup and no write in its code', () => {
+describe('the plugin stands on its own', () => {
+  it('reaches nothing but its own folders and hooks, and has no word of one setup in its code', () => {
     for (const f of fs.readdirSync(path.join(pluginDir, 'src'))) {
       const code = fs.readFileSync(path.join(pluginDir, 'src', f), 'utf8')
       assert.doesNotMatch(code, /session|toolkit/i, f)
-      assert.doesNotMatch(code, /\bfs\.(?!glob\b|read\b|stat\b)\w+|\b(?:shell|sqlite|http|fetch)\b/, f)
-      for (const [, from] of code.matchAll(/from '([^']+)'/g)) assert.ok(['@utils', './items.js', './commands.js'].includes(from), `${f} imports ${from}`)
+      assert.doesNotMatch(code, /\b(?:shell|sqlite|http|fetch)\b/, f)
+      for (const [, from] of code.matchAll(/^import .* from '([^']+)'/gm)) assert.ok(from === '@utils' || /^\.\/[a-z]+\.js$/.test(from), `${f} imports ${from}`)
     }
+    assert.deepEqual(shipped.vars, { roots: ['**/notepads'], hooks: [] })
+    assert.deepEqual(shipped.run.permissions.allow, ['fs.glob:${vars:roots}/**', 'fs.read:${vars:roots}/**', 'fs.write:${vars:roots}/**', 'rune.run:${vars:hooks}'])
   })
 
-  it('shares its reading and checking code with the tracker, letter for letter', () => {
-    for (const f of ['items.js', 'commands.js']) assert.equal(fs.readFileSync(path.join(pluginDir, 'src', f), 'utf8'), fs.readFileSync(path.join(pluginDir, '..', 'tracker', 'src', f), 'utf8'), f)
+  it('shows in its layout the very files it writes', () => {
+    const page = fs.readFileSync(path.join(pluginDir, 'docs/specs/layout.md'), 'utf8').replaceAll('\r\n', '\n')
+    const named = Object.values(templates.named).map(text => text.replaceAll('<name>', '<notepad>'))
+    for (const text of [...Object.values(templates.place), ...named, ...Object.values(templates.item)]) assert.ok(page.includes(`~~~markdown\n${text}~~~`), text)
   })
 
-  it('may read exactly its default folders', () => {
-    assert.deepEqual(shipped.vars.roots, ['**/notepads'])
-    assert.deepEqual(shipped.run.permissions.allow, ['fs.glob:${vars:roots}/**', 'fs.read:${vars:roots}/**'])
+  it('shares its code with the tracker, letter for letter', () => {
+    for (const f of ['items.js', 'commands.js', 'write.js']) assert.equal(fs.readFileSync(path.join(pluginDir, 'src', f), 'utf8'), fs.readFileSync(path.join(pluginDir, '..', 'tracker', 'src', f), 'utf8'), f)
   })
 })
 
@@ -36,11 +40,11 @@ describe('notepad rune, with the permissions the plugin ships', () => {
   const put = (file, text) => { fs.mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true }); fs.writeFileSync(path.join(cwd, file), text) }
   // Failure is `not 0`: crunes ends with 1, and Volta on Windows passes that on as 126.
   // An installed plugin may always load its own files; here it runs as a project's rune, which needs a grant for that.
-  const allow = [...shipped.run.permissions.allow, 'fs.read:./.crunes/notepad/items.js', 'fs.read:./.crunes/notepad/commands.js']
+  const allow = [...shipped.run.permissions.allow, 'fs.read:./.crunes/notepad/**']
   const config = (more = {}) => put('.crunes/config.json', JSON.stringify({ runes: { notepad: { vars: shipped.vars, run: { command: '.crunes/notepad/index.rune.js', permissions: { allow } }, ...more } } }))
   const s = (...args) => { const r = spawnSync(process.execPath, [cli, '-p', 'run', 'notepad', ...args], { cwd, encoding: 'utf8' }); return { failed: r.status !== 0, text: r.stdout + r.stderr } }
   const sticky = (dir, title, more = '') => {
-    put(`${dir}/STICKY.md`, `---\ntitle: ${title}\ndescription: About it.\nauthor: owner\ntags: [idea]\n---\nThe thought.${more}\n`)
+    put(`${dir}/STICKY.md`, `---\ntitle: ${title}\ndescription: About it.\nstatus: open\ntags: [idea]\n---\nThe thought.${more}\n`)
     put(`${dir}/README.md`, 'The text is in [STICKY.md](STICKY.md).\n'); put(`${dir}/AGENTS.md`, 'Not an order.\n')
   }
   const files = () => fs.readdirSync(cwd, { recursive: true }).filter(f => /^(?:notes|work)/.test(f)).sort()
@@ -56,7 +60,8 @@ describe('notepad rune, with the permissions the plugin ships', () => {
     assert.match(s('list').text, /No notepad in: \*\*\/notepads/)
 
     const pad = 'notes/notepads/shop', board = `${pad}/stickies`, late = '2026-12-28-1912-late-parcels', old = '2026-12-01-0800-labels'
-    put('notes/notepads/index.md', '# Notepads\n\n* [shop](shop/index.md)\n')
+    for (const d of ['notes/notepads', pad, 'work/2026/pi/notepads', 'work/2026/pi/notepads/pi']) for (const f of ['README.md', 'AGENTS.md']) put(`${d}/${f}`, 'x\n')
+    put('notes/notepads/index.md', '# Notepads\n\n* [shop](shop/index.md)\n'); put('work/2026/pi/notepads/index.md', '* [pi](pi/index.md)\n')
     sticky(`${board}/${late}`, 'Late parcels', ' See `references/log.txt`.'); sticky(`${board}/${old}`, 'Labels')
     put(`${board}/${late}/references/log.txt`, 'refresh took nine minutes'); put(`${board}/${late}/index.md`, '* [log.txt](references/log.txt) - the refresh\n')
     put(`${pad}/index.md`, '---\nnotepad: shop\n---\n# shop\n\n* [Stickies](stickies/index.md)\n')
@@ -103,5 +108,18 @@ describe('notepad rune, with the permissions the plugin ships', () => {
     config({ vars: { roots: ['notes/notepads', 'elsewhere'] }, run: { command: '.crunes/notepad/index.rune.js', permissions: { allow: own } } })
     assert.match(s('list').text, /Could not look into:\s+- elsewhere\/\*\*/)
     assert.equal(s('broken', 'notes/notepads/second').failed, true)
+  })
+
+  it('writes a sticky, newest on top, and puts it away', () => {
+    config()
+    const say = (input, ...args) => spawnSync(process.execPath, [cli, '-p', 'run', 'notepad', ...args], { cwd, encoding: 'utf8', input })
+    assert.equal(say('', 'init', 'fresh', '--at', 'notepads').status, 0)
+    for (const title of ['One', 'Two']) assert.equal(say(`${title} thought`, 'new', title, '--description', 'About it.', '--in', 'fresh').status, 0)
+    const index = () => fs.readFileSync(path.join(cwd, 'notepads/fresh/stickies/index.md'), 'utf8')
+    assert.match(index(), /# Stickies\n\n\* \[Two\].*\n\* \[One\].*\n$/)
+    assert.match(say('x', 'new', 'Where', '--description', 'x').stderr, /Say which one with --in/)
+    assert.equal(say('', 'archive', 'two', '--dropped').status, 0)
+    assert.doesNotMatch(index(), /Two/)
+    assert.equal(say('', 'dead', 'fresh').status, 0)
   })
 })

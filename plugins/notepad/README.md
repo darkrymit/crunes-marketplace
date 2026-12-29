@@ -1,6 +1,6 @@
 # Crunes Plugin: notepad
 
-Reads and checks notepads. A notepad holds stickies: thoughts worth keeping that nobody has agreed to work on. A sticky is a folder with a `STICKY.md`, and a notepad is a folder whose `index.md` says `notepad: <name>`. Everything is plain Markdown: a person or an AI writes it as normal files, and this plugin never writes.
+Writes, reads and checks notepads. A notepad holds stickies: thoughts worth keeping that nobody has agreed to work on. A sticky is a folder with a `STICKY.md`, and a notepad is a folder whose `index.md` says `notepad: <name>`. Everything is plain Markdown that can also be written and changed by hand.
 
 ```text
 notepads/                                    the place
@@ -10,7 +10,7 @@ notepads/                                    the place
     stickies/
       index.md                               one line for each sticky
       2026-12-28-1912-late-parcels/          a sticky
-        STICKY.md                            title, description, author, tags, then the thought
+        STICKY.md                            title, description, status, tags, then the thought
         README.md  AGENTS.md
         index.md                             once there are files in references/ or assets/
         references/  assets/                 to read / to look at or use
@@ -28,24 +28,28 @@ What a notepad is for and how its files look, with templates to copy, comes with
 
 ## Commands
 
-```text
-crunes run notepad
-├── list [notepad] [--tag <tag>] [--archive]
-├── read <sticky>
-├── search <words...>
-├── broken [notepad]
-└── dead [notepad]
+```bash
+crunes run notepad init shop
+crunes run notepad new "Late parcels" --description "Hear about a late parcel in time." --tags idea <<'END'
+I only notice it when it's too late.
+END
 ```
 
-| Command | Shows |
-|---|---|
-| `list` | each notepad with its folder, then title, description, folder name, tags and the number of files, newest first; with `--archive` the archived ones |
-| `read` | `STICKY.md` and the names of its files. `<sticky>` is the folder name or a part of it; when several fit, their names |
-| `search` | stickies that hold all the words, archived ones and text files in `references/` up to 500 kB included |
-| `broken` | a named file that is missing or lies outside the sticky; a line in an index without a folder |
-| `dead` | a sticky without a line in the `index.md` beside it, with the line to paste; a line that no longer says the same; an extra file nobody names; a sticky without title, description or text, or without README.md or AGENTS.md |
+The text comes on standard input. With `<<'END'` quotes, backticks and `$` need no care, as long as the text has no line that says only `END`.
 
-`[notepad]` is the notepad's name, or its folder when two share a name. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
+| Command | Does |
+|---|---|
+| `init <name>` | makes a notepad with its index, README and AGENTS, in the folder where the others are or in `notepads/`; `--at` names another |
+| `new [title]` | makes a sticky in one step: the folder with the time, `STICKY.md`, README, AGENTS and the line in the index. `--description`, `--tags a,b`, `--status open\|active\|waiting`, and `--in <notepad>` when there are several. Lists everything that is missing and then writes nothing |
+| `archive <sticky>` | moves it to `stickies-archive/` as `done`, or with `--dropped` as `dropped`; a text on standard input is added at its end |
+| `restore <sticky>` | takes it out again as `open` |
+| `list` | each notepad with its stickies, newest first; `--archive`, `--tag` |
+| `read <sticky>` | `STICKY.md` and the names of its files |
+| `search <words...>` | those that hold all the words, archived ones and text files in `references/` up to 500 kB included |
+| `broken` | a named file that is missing or lies outside the sticky; a line in an index without a folder |
+| `dead` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing README.md or AGENTS.md on any level; a status that does not fit the folder |
+
+`<sticky>` is the folder name or a part of it. There is no command for editing: change the files, and `dead` says when a line no longer fits. `[notepad]` is the notepad's name, or its folder when two share a name. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
 
 `broken` looks at links, at `references/…` and `assets/…`, and at paths in backticks that start with `../`, `~/` or a drive letter. Any other path, such as `src/report.js`, counts as part of the thought. Code blocks are left out.
 
@@ -63,8 +67,31 @@ Every folder called `notepads` is found, however deep it lies below the one you 
 }
 ```
 
-This list replaces the default one, so repeat what should stay, or write `roots+` to add to it. The permissions follow it. A project that lists its own `allow` replaces those, and then needs `fs.glob:<root>/**` and `fs.read:<root>/**` for each root.
+This list replaces the default one, so repeat what should stay, or write `roots+` to add to it. The permissions follow it. A project that lists its own `allow` replaces those, and then needs `fs.glob:<root>/**`, `fs.read:<root>/**` and `fs.write:<root>/**` for each root.
+
+## Hooks
+
+`hooks` names runes that are told what happens, one after another:
+
+```json
+{ "runes": { "crunes@notepad:notepad": { "vars": { "hooks": ["check-titles", "my-market@team:log"] } } } }
+```
+
+Each gets one JSON object on its standard input and leaves alone what it does not care about:
+
+```json
+{ "event": "before_create", "kind": "sticky", "plugin": "crunes@notepad:notepad", "in": "shop", "dir": "notepads/shop/stickies/2026-12-28-1912-late-parcels",
+  "item": { "id": "2026-12-28-1912-late-parcels", "title": "Late parcels", "description": "…", "status": "open", "tags": ["idea"] } }
+```
+
+| Event | When a hook fails |
+|---|---|
+| `before_create`, `before_archive` | nothing happens, and its message is shown |
+| `after_create` | what was just made is taken back |
+| `after_archive`, `after_restore` | it is reported, and nothing is undone |
+
+`kind` is `sticky`, or `notepad` for `init`. What a hook prints is shown below the result. A program in another language works too: give it an entry in the project's config whose `run.command` is that program. A file changed by hand tells no hook.
 
 ## Permissions
 
-`fs.glob` and `fs.read` for the folders in `roots`, nothing else.
+`fs.glob`, `fs.read` and `fs.write` for the folders in `roots`, and `rune.run` for the runes in `hooks`.

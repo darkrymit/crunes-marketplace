@@ -9,7 +9,7 @@ One page per plugin: what it does and the boundary it keeps.
 * [db (plugin)](/modules/db-plugin.md) - First-party PostgreSQL and MySQL inspector, query runner, and REPL built on @lib/db — read-only by default with per-database access tiers and optional SQLite schema cache.
 * [knowledge-base](/modules/knowledge-base.md) - Reads OKF knowledge bundles — what exists, what is in them and their text — from roots that must be configured rather than discovered, because a grant matches the pattern a rune passes and not the paths it resolves.
 * [media](/modules/media.md) - Global isolate pipeline for downloading video media, extracting keyframes, transcribing speech, and packing `.mcf` archives.
-* [notepad](/modules/notepad.md) - Reads and checks folders of stickies, thoughts nobody has agreed to work on yet, and writes nothing.
+* [notepad](/modules/notepad.md) - Writes, finds and checks folders of stickies, thoughts nobody has agreed to work on yet.
 * [outline](/modules/outline.md) - Global structural code outliner that collapses function/method bodies for brace languages and Python, with piped `stdin` support.
 * [qdev](/modules/qdev.md) - Quarkus Dev UI access over HTTP and a JSON-RPC websocket, observation-only until a project opts into named commands, with five controls governing what resolved configuration may reveal.
 * [secret](/modules/secret.md) - Global masked config reader and env runner for .env, .ini, .properties, .conf, and .json files that scrubs secret values and inline URL credentials.
@@ -18,7 +18,7 @@ One page per plugin: what it does and the boundary it keeps.
 * [source](/modules/source.md) - Global isolate tracker for checking whether registered channels, git repos, sites, or files moved since recorded.
 * [tla](/modules/tla.md) - Global TLA+ / TLC model checker runner that downloads or locates tla2tools.jar and renders counterexample traces as Mermaid statecharts.
 * [token](/modules/token.md) - Global token counter (OpenAI & Claude) for files, directories, and piped `stdin`, with budget warnings via `--warn`.
-* [tracker](/modules/tracker.md) - Reads and checks folders of tasks, work that has been agreed to, and writes nothing.
+* [tracker](/modules/tracker.md) - Writes, finds and checks folders of tasks, work that has been agreed to.
 * [usage](/modules/usage.md) - Global AI subscription usage checker querying Claude Code, Codex, and Antigravity CLI usage endpoints to show remaining quota and reset times.
 * [worker](/modules/worker.md) - Global registry and runner for named local-model CLI worker profiles stored in ~/.worker/workers/<name>/worker.mjs.
 * [workspace](/modules/workspace.md) - Global git worktree manager under toolkit/workspaces/ with an optional project setupRune hook (default workspace-setup).

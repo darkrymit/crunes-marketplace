@@ -1,5 +1,5 @@
 import { fs, md, vars } from '@utils'
-import { nameIn, parseItem, brokenNames, brokenLines, itemFaults, listedItems, listFaults, extraFiles, newestFirst, cleanTag, matches, pick, OWN } from './items.js'
+import { nameIn, parseItem, brokenNames, brokenLines, itemFaults, statusFaults, leadsTo, listedItems, listFaults, extraFiles, newestFirst, cleanTag, matches, pick, OWN } from './items.js'
 
 const TEXT_FILE = /^references\/.*\.(md|txt|log|csv|json|ya?ml|html?|xml)$/i
 const MAX_SEARCHED = 500_000
@@ -10,15 +10,16 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
 const unseen = problems => (problems.length ? `\n\nCould not look into:\n${problems.map(p => `- ${p}`).join('\n')}` : '')
 
 /**
- * The five commands for one kind of folder. `kind` says what it is called and how it is laid out:
+ * The five commands that read, for one kind of folder. `kind` says what it is called and how it is laid out:
  * - `key`: the front matter field of index.md that makes a folder one of these, also its name in messages
  * - `main`, `items`: the main file of an item, and the folder open items lie in; closed ones lie in `<items>-archive`
  * - `one`, `note`: the word for a single item, and what is said above one that is read
  * - `groups(items)`: headings with their items, for the list of open ones; without it they are listed newest first
- * - `detail(item, archived)`: more to show below an item; `faults(item, archived, heading)`: more to check
+ * - `detail(item, archived)`: more to show below an item
+ * `find` and `chosen` come along for the commands that write.
  */
 export function commands(kind) {
-  const { key, main, items: open, one, note, groups, detail = () => [], faults: more = () => [] } = kind
+  const { key, main, items: open, one, note, groups, detail = () => [] } = kind
   const folders = [open, `${open}-archive`]
   const title = s => `${s.title || s.id}`
 
@@ -39,7 +40,8 @@ export function commands(kind) {
         const own = under(files, dir)
         found.set(dir, { name, dir, index, files: own, parts: await Promise.all(folders.map(f => part(`${dir}/${f}`, under(own, f), f !== open, name))) })
         const place = parent(dir)
-        if (files.includes(`${place}/index.md`)) places.set(place, under(files, place))
+        // Seen only when the setting names the place and not the folder in it.
+        if (place === `${key}s` || place.endsWith(`/${key}s`) || files.includes(`${place}/index.md`)) places.set(place, under(files, place))
       }
     }
     return { all: [...found.values()], places, problems, roots }
@@ -79,7 +81,7 @@ export function commands(kind) {
     return [
       `- **${title(s)}**${s.description ? ` - ${s.description}` : ''}`,
       ...detail(s, s.archived).map(d => `  ${d}`),
-      `  ${md.code(s.id)}${s.tags.length ? ` · #${s.tags.join(' #')}` : ''}${files ? ` · ${count(files, 'file', 'files')}` : ''}`,
+      `  ${md.code(s.id)}${s.status && (!groups || s.archived) ? ` · ${s.status}` : ''}${s.tags.length ? ` · #${s.tags.join(' #')}` : ''}${files ? ` · ${count(files, 'file', 'files')}` : ''}`,
     ].join('\n')
   }
 
@@ -137,7 +139,7 @@ export function commands(kind) {
     const { all, places, problems } = await find()
     const looked = chosen(all, parsed[key])
     const faults = []
-    if (!parsed[key]) for (const [place, files] of places) faults.push(...gone(place, await fs.read(`${place}/index.md`), files))
+    if (!parsed[key]) for (const [place, files] of places) if (files.includes('index.md')) faults.push(...gone(place, await fs.read(`${place}/index.md`), files))
     for (const b of looked) {
       faults.push(...gone(b.dir, b.index, b.files))
       for (const p of b.parts) {
@@ -151,15 +153,31 @@ export function commands(kind) {
   }
 
   async function dead(parsed) {
-    const { all, problems } = await find()
+    const { all, places, problems } = await find()
     const looked = chosen(all, parsed[key])
-    const faults = looked.flatMap(b => b.parts.flatMap(p => [
+    const faults = []
+    if (!parsed[key]) for (const [place, files] of places) {
+      faults.push(...OWN.filter(f => !files.includes(f)).map(f => `${place}: no ${f}`))
+      const index = files.includes('index.md') ? await fs.read(`${place}/index.md`) : null
+      if (index !== null) for (const b of all.filter(b => parent(b.dir) === place)) {
+        const at = `${b.dir.slice(place.length + 1)}/index.md`
+        if (!leadsTo(index, at)) faults.push(`${place}/index.md: no line for ${b.name}. Add:\n  * [${b.name}](${at})`)
+      }
+    }
+    for (const b of looked) {
+      faults.push(...OWN.filter(f => !b.files.includes(f)).map(f => `${b.dir}: no ${f}`))
+      for (const p of b.parts) {
+        const at = `${p.dir.slice(b.dir.length + 1)}/index.md`
+        if (p.index && !leadsTo(b.index, at)) faults.push(`${b.dir}/index.md: no line for ${at}`)
+      }
+    }
+    faults.push(...looked.flatMap(b => b.parts.flatMap(p => [
       ...listFaults(p.index, p.items, main),
       ...p.other.map(id => `${id}: a folder without ${main}`),
-      ...p.items.flatMap(s => [...itemFaults(s, main), ...more(s, p.archived, s.heading)].map(f => `${s.id}: ${f}`)),
-    ].map(f => `${p.dir}/${f}`)))
+      ...p.items.flatMap(s => [...itemFaults(s, main), ...statusFaults(s, p.archived, groups ? s.heading : undefined)].map(f => `${s.id}: ${f}`)),
+    ].map(f => `${p.dir}/${f}`))))
     return verdict('Dead', faults, `Everything can be found: ${checked(looked)}.`, problems)
   }
 
-  return { list, read, search, broken, dead }
+  return { list, read, search, broken, dead, find, chosen, pick }
 }

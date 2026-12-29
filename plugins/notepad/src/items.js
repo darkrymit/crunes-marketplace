@@ -41,7 +41,7 @@ export function parseItem(text) {
   return {
     title: '',
     description: '',
-    author: '',
+    status: '',
     ...fields,
     tags: tags.map(cleanTag).filter(Boolean),
     body: body.trim(),
@@ -102,15 +102,17 @@ export function brokenLines(index, files) {
 export const OWN = ['index.md', 'README.md', 'AGENTS.md']
 export const extraFiles = (files, main) => files.filter(f => f !== main && !OWN.includes(f)).sort()
 
+export const STATUSES = { open: ['open', 'active', 'waiting'], closed: ['done', 'dropped'] }
+
 /** Whether a text leads to a file, by its own name or by that of a folder it lies in. */
-const leadsTo = (text, file) => namedFiles(text).some(raw => { const path = inside(raw); return path && (file === path || file.startsWith(`${path}/`)) })
+export const leadsTo = (text, file) => namedFiles(text).some(raw => { const path = inside(raw); return path && (file === path || file.startsWith(`${path}/`)) })
 
 /** What of one item nobody is led to, or what is missing in it. `s.list` is the text of its own index.md. */
 export function itemFaults(s, main) {
   const extra = extraFiles(s.files, main)
   const lists = /\bindex\.md\b/.test(s.body)
   return [
-    ...['title', 'description'].filter(k => !s[k]).map(k => `no ${k}`),
+    ...['title', 'description', 'status'].filter(k => !s[k]).map(k => `no ${k}`),
     ...(s.body ? [] : ['no text']),
     ...['README.md', 'AGENTS.md'].filter(f => !s.files.includes(f)).map(f => `no ${f}`),
     ...(extra.length && !s.list ? ['has files and no index.md'] : extra.filter(f => !leadsTo(s.list, f)).map(f => `${f} has no line in its index.md`)),
@@ -142,7 +144,7 @@ export function listFaults(index, items, main) {
 }
 
 export function matches(s, words, texts = []) {
-  const all = [s.id, s.title, s.description, s.author, s.tags.join(' '), s.question, s.waiting_for, s.result, s.body, ...texts].join('\n').toLowerCase()
+  const all = [s.id, s.title, s.description, s.status, s.tags.join(' '), s.body, ...texts].join('\n').toLowerCase()
   return words.every(w => all.includes(w.toLowerCase()))
 }
 
@@ -153,3 +155,59 @@ export function pick(items, ref) {
   const exact = items.filter(s => s.id.toLowerCase() === want)
   return exact.length ? exact : items.filter(s => s.id.toLowerCase().includes(want))
 }
+
+/** Where the status of an item does not fit the folder it lies in, or the heading its line stands under. */
+export function statusFaults({ status }, archived, heading) {
+  const all = [...STATUSES.open, ...STATUSES.closed]
+  if (!status) return []
+  if (!all.includes(status)) return [`status is "${status}", not one of ${all.join(', ')}`]
+  if (STATUSES.open.includes(status) === archived) return [archived ? `is ${status}, but lies in the archive` : `is ${status}, but does not lie in the archive`]
+  return heading !== undefined && !archived && heading.toLowerCase() !== status ? [`is ${status}, but its line stands under "${heading || 'no heading'}"`] : []
+}
+
+/** `2026-12-28-1912-late-parcels`: the time here, and the first words of the title. */
+export function folderName(now, title, fallback) {
+  const two = n => String(n).padStart(2, '0')
+  const words = title.normalize('NFKD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase().replaceAll('ß', 'ss').split(/[^a-z0-9]+/).filter(Boolean)
+  let short = ''
+  for (const w of words.slice(0, 6)) { if (short && short.length + w.length >= 40) break; short += (short ? '-' : '') + w.slice(0, 40) }
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}-${short || fallback}`
+}
+
+/** A value as YAML reads it back unchanged. */
+const yaml = v => (/^[\p{L}\p{N}(][^\n]*$/u.test(v) && !/: |:$| #|^(?:true|false|null|yes|no|on|off|~)$|^[\d.+-]+$/i.test(v) ? v : JSON.stringify(v))
+
+/** The front matter of a new item, up to where its text begins. */
+export const header = s => `---\ntitle: ${yaml(s.title)}\ndescription: ${yaml(s.description)}\nstatus: ${s.status}\n${s.tags.length ? `tags: [${s.tags.map(yaml).join(', ')}]\n` : ''}---\n`
+
+/** The text of an item with another status in its front matter, and nothing else changed. */
+export function withStatus(raw, status) {
+  const m = String(raw).match(/^(\uFEFF?---\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/)
+  if (!m) return `---\nstatus: ${status}\n---\n${raw}`
+  const head = /^status:.*$/m.test(m[2]) ? m[2].replace(/^status:[^\r\n]*/m, `status: ${status}`) : `${m[2]}\nstatus: ${status}`
+  return m[1] + head + m[3] + raw.slice(m[0].length)
+}
+
+const isLine = l => /^\s*[*-]\s+\[/.test(l)
+
+/** An index with one more line: under a heading, which is made when it is not there, or in its first list. */
+export function addLine(index, line, heading, onTop) {
+  const lines = index.replace(/\r\n/g, '\n').trimEnd().split('\n')
+  let start = 0
+  let end = lines.length
+  if (heading) {
+    const at = lines.findIndex(l => new RegExp(`^#{2,}\\s+${heading}\\s*$`, 'i').test(l))
+    if (at < 0) return `${lines.join('\n')}\n\n## ${heading}\n${line}\n`
+    start = at + 1
+    const next = lines.findIndex((l, i) => i > at && /^#/.test(l))
+    if (next >= 0) end = next
+  }
+  const listed = lines.map((l, i) => (i >= start && i < end && isLine(l) ? i : -1)).filter(i => i >= 0)
+  if (listed.length) lines.splice(onTop ? listed[0] : listed.at(-1) + 1, 0, line)
+  else if (heading) lines.splice(start, 0, line)
+  else lines.push('', line)
+  return `${lines.join('\n')}\n`
+}
+
+/** An index without the line of one item. */
+export const removeLine = (index, id, main) => index.split('\n').filter(l => !(isLine(l) && l.includes(`](${id}/${main})`))).join('\n')
