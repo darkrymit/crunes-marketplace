@@ -11,8 +11,7 @@ trackers/                                    the place
       index.md                               one line for each task, under Active, Open or Waiting
       2026-12-28-1912-late-parcels/          a task
         TASK.md                              title, description, status, tags, then what to do
-        README.md  AGENTS.md
-        index.md                             once there are files in references/ or assets/
+        index.md                             one line for every other file here
         references/  assets/                 to read / to look at or use
     tasks-archive/                           the same, for closed ones
 ```
@@ -40,14 +39,14 @@ The text comes on standard input. With `<<'END'` quotes, backticks and `$` need 
 | Command | Does |
 |---|---|
 | `init <name>` | makes a tracker with its index, README and AGENTS, in the folder where the others are or in `trackers/`; `--at` names another |
-| `new [title]` | makes a task in one step: the folder with the time, `TASK.md`, README, AGENTS and the line in the index. `--description`, `--tags a,b`, `--status open\|active\|waiting`, and `--in <tracker>` when there are several. Lists everything that is missing and then writes nothing |
+| `new [title]` | makes a task in one step: the folder with the time, `TASK.md`, `index.md` and the line in `tasks/index.md`. `--description`, `--tags a,b`, `--status open\|active\|waiting`, and `--in <tracker>` when there are several. Lists everything that is missing and then writes nothing |
 | `archive <task>` | moves it to `tasks-archive/` as `done`, or with `--dropped` as `dropped`; a text on standard input is added at its end |
 | `restore <task>` | takes it out again as `open` |
 | `list` | every tracker with what its index says about it and how many tasks are open |
 | `read <address...>` | `read shop` shows the open tasks of shop under their status, `read shop/late-parcels` one task in full with the names of its files. For a whole tracker: `--tag`, `--archive`, `--sort new\|old` |
 | `search <tracker> <words...>` | those that hold all the words, closed ones and text files in `references/` up to 500 kB included; `search --all <words...>` looks into every tracker |
 | `broken <address...>` | a named file that is missing or lies outside the task; a line in an index without a folder; `--all` for every tracker |
-| `dead <address...>` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing README.md or AGENTS.md on any level; a status that does not fit the folder or the heading; `--all` for every tracker |
+| `dead <address...>` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing index.md; a missing README.md or AGENTS.md on the levels above the task; a status that does not fit the folder or the heading; `--all` for every tracker |
 
 An address is `<tracker>` or `<tracker>/<task>`, where `<task>` is the folder name or a part of it. It stays the same when the task is archived. Without `<tracker>/` it works as long as only one fits, and a path, such as a search prints it, works too. When two trackers share a name, use the folder. There is no command for editing: change the files, and `dead` says when a line no longer fits. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
 

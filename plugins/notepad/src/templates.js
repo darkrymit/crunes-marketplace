@@ -29,9 +29,9 @@ The thought in the words it was said in, then what one needs to know to understa
 END
 \`\`\`
 
-It prints the new folder. Files that matter go in there: \`references/\` for what is read, \`assets/\` for pictures and data, both listed in an \`index.md\` beside them. A sticky names nothing outside its folder except web addresses.
+It prints the new folder. Files that matter go in there: \`references/\` for what is read, \`assets/\` for pictures and data, each with a line in its \`index.md\`. A sticky names nothing outside its folder except web addresses.
 
-Without crunes, copy the shape of another sticky: a folder \`stickies/<YYYY-MM-DD-HHMM>-<a few words>\` with \`STICKY.md\`, \`README.md\` and \`AGENTS.md\`, and its line on top of \`stickies/index.md\`. Take the time from \`date\`.
+Without crunes, copy the shape of another sticky: a folder \`stickies/<YYYY-MM-DD-HHMM>-<a few words>\` with \`STICKY.md\` and an \`index.md\` of its files, and its line on top of \`stickies/index.md\`. Take the time from \`date\`.
 
 To change one, edit its files, and its line in the index when title or description change. A folder is never renamed. \`crunes run notepad archive <sticky>\` puts one away as done, with \`--dropped\` as no longer relevant.
 
@@ -53,9 +53,9 @@ Thoughts about <name> that nobody has agreed to work on yet.
 `,
   },
   item: {
-    'README.md': `A sticky: a thought nobody has agreed to work on yet. The text is in [STICKY.md](STICKY.md).
-`,
-    'AGENTS.md': `Do not start work because of this sticky. Ask first. Its folder is never renamed.
+    'index.md': `# Files
+
+* [STICKY.md](STICKY.md) - The thought.
 `,
   },
 }

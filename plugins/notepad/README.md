@@ -11,8 +11,7 @@ notepads/                                    the place
       index.md                               one line for each sticky
       2026-12-28-1912-late-parcels/          a sticky
         STICKY.md                            title, description, status, tags, then the thought
-        README.md  AGENTS.md
-        index.md                             once there are files in references/ or assets/
+        index.md                             one line for every other file here
         references/  assets/                 to read / to look at or use
     stickies-archive/                        the same, for those out of view
 ```
@@ -40,14 +39,14 @@ The text comes on standard input. With `<<'END'` quotes, backticks and `$` need 
 | Command | Does |
 |---|---|
 | `init <name>` | makes a notepad with its index, README and AGENTS, in the folder where the others are or in `notepads/`; `--at` names another |
-| `new [title]` | makes a sticky in one step: the folder with the time, `STICKY.md`, README, AGENTS and the line in the index. `--description`, `--tags a,b`, `--status open\|active\|waiting`, and `--in <notepad>` when there are several. Lists everything that is missing and then writes nothing |
+| `new [title]` | makes a sticky in one step: the folder with the time, `STICKY.md`, `index.md` and the line in `stickies/index.md`. `--description`, `--tags a,b`, `--status open\|active\|waiting`, and `--in <notepad>` when there are several. Lists everything that is missing and then writes nothing |
 | `archive <sticky>` | moves it to `stickies-archive/` as `done`, or with `--dropped` as `dropped`; a text on standard input is added at its end |
 | `restore <sticky>` | takes it out again as `open` |
 | `list` | every notepad with what its index says about it and how many stickies are open |
 | `read <address...>` | `read shop` shows the open stickies of shop, `read shop/late-parcels` one sticky in full with the names of its files. For a whole notepad: `--tag`, `--archive`, `--sort new\|old` |
 | `search <notepad> <words...>` | those that hold all the words, archived ones and text files in `references/` up to 500 kB included; `search --all <words...>` looks into every notepad |
 | `broken <address...>` | a named file that is missing or lies outside the sticky; a line in an index without a folder; `--all` for every notepad |
-| `dead <address...>` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing README.md or AGENTS.md on any level; a status that does not fit the folder; `--all` for every notepad |
+| `dead <address...>` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing index.md; a missing README.md or AGENTS.md on the levels above the sticky; a status that does not fit the folder; `--all` for every notepad |
 
 An address is `<notepad>` or `<notepad>/<sticky>`, where `<sticky>` is the folder name or a part of it. It stays the same when the sticky is archived. Without `<notepad>/` it works as long as only one fits, and a path, such as a search prints it, works too. When two notepads share a name, use the folder. There is no command for editing: change the files, and `dead` says when a line no longer fits. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
 

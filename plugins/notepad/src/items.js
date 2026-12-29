@@ -99,8 +99,9 @@ export function brokenLines(index, files) {
   return [...new Set(linkTargets(withoutBlocks(index)))].filter(raw => { const path = inside(raw); return path && !there(path, files) })
 }
 
+/** What the place and every named folder in it begin with. */
 export const OWN = ['index.md', 'README.md', 'AGENTS.md']
-export const extraFiles = (files, main) => files.filter(f => f !== main && !OWN.includes(f)).sort()
+export const extraFiles = (files, main) => files.filter(f => f !== main && f !== 'index.md').sort()
 
 export const STATUSES = { open: ['open', 'active', 'waiting'], closed: ['done', 'dropped'] }
 
@@ -108,15 +109,11 @@ export const STATUSES = { open: ['open', 'active', 'waiting'], closed: ['done', 
 export const leadsTo = (text, file) => namedFiles(text).some(raw => { const path = inside(raw); return path && (file === path || file.startsWith(`${path}/`)) })
 
 /** What of one item nobody is led to, or what is missing in it. `s.list` is the text of its own index.md. */
-export function itemFaults(s, main) {
-  const extra = extraFiles(s.files, main)
-  const lists = /\bindex\.md\b/.test(s.body)
+export function itemFaults(s) {
   return [
     ...['title', 'description', 'status'].filter(k => !s[k]).map(k => `no ${k}`),
     ...(s.body ? [] : ['no text']),
-    ...['README.md', 'AGENTS.md'].filter(f => !s.files.includes(f)).map(f => `no ${f}`),
-    ...(extra.length && !s.list ? ['has files and no index.md'] : extra.filter(f => !leadsTo(s.list, f)).map(f => `${f} has no line in its index.md`)),
-    ...extra.filter(f => !lists && !leadsTo(s.body, f)).map(f => `${main} names neither ${f} nor index.md`),
+    ...(s.files.includes('index.md') ? s.files.filter(f => f !== 'index.md' && !leadsTo(s.list, f)).sort().map(f => `${f} has no line in its index.md`) : ['no index.md']),
   ]
 }
 

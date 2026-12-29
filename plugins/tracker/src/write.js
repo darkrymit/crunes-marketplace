@@ -1,5 +1,5 @@
 import { fs, md, rune, stdin, vars } from '@utils'
-import { addLine, folderName, header, itemLine, leadsTo, removeLine, withStatus, OWN, STATUSES, cleanTag, brokenNames } from './items.js'
+import { addLine, folderName, header, itemLine, leadsTo, removeLine, withStatus, STATUSES, cleanTag, brokenNames } from './items.js'
 
 const heading = status => status[0].toUpperCase() + status.slice(1)
 const oneLine = value => String(value ?? '').replace(/\s+/g, ' ').trim()
@@ -29,8 +29,8 @@ async function report(event, about) {
 }
 
 /**
- * The commands that write, for one kind of folder. `kind` is what `commands` takes, with `templates`: the texts of
- * README.md, AGENTS.md and index.md for the place, a named folder and an item. `reader` is what `commands` gives.
+ * The commands that write, for one kind of folder. `kind` is what `commands` takes, with `templates`: the
+ * files that the place, a named folder and an item begin with. `reader` is what `commands` gives.
  */
 export function writing(kind, { find, chosen, pick }) {
   const { key, main, items: open, one, groups, templates } = kind
@@ -106,8 +106,8 @@ export function writing(kind, { find, chosen, pick }) {
       await fs.write(file, before)
       throw new Error(`${e.message}\nNothing was kept.`)
     }
-    const beside = brokenNames(s.body, [main, ...OWN])
-    return done([`${dir}/`, ...(beside.length ? [`The text names files. Put them in and list them in an index.md beside them:\n${beside.map(f => `- ${f}`).join('\n')}`] : [])], heard)
+    const beside = brokenNames(s.body, [main, 'index.md'])
+    return done([`${dir}/`, ...(beside.length ? [`The text names files. Put them in and give each a line in index.md:\n${beside.map(f => `- ${f}`).join('\n')}`] : [])], heard)
   }
 
   const folders = file => { const p = file.split('/'); return p[0] === open || p[0] === archive ? [p[1]] : [] }

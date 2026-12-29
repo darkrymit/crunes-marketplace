@@ -19,8 +19,7 @@ trackers/                                   the place, anywhere in the project
       index.md                              open tasks: active, open, waiting
       <YYYY-MM-DD-HHMM>-<words>/            one task
         TASK.md
-        README.md  AGENTS.md
-        index.md                            once there are files in references/ or assets/
+        index.md                            one line for every other file here
         references/                         to read: a log, an article, a longer text
         assets/                             to look at or use: a picture, data, a sample
     tasks-archive/
@@ -94,7 +93,7 @@ The text is plain Markdown without a heading at the top, because the title is on
 
 The folder is named once, after the time and a few words of the title. The time comes from the clock (`date`), because AIs guess it wrong. `new` takes care of both. The name is the task's id: it stays when the title or the status changes, so that links to it keep working.
 
-A task names only files in its own folder, web addresses, and the code it is about. A file in `references/` or `assets/` has a line in the task's `index.md`, and `TASK.md` names the file or the index.
+A task names only files in its own folder, web addresses, and the code it is about. Every file has a line in the task's `index.md`.
 
 ## Changing and closing
 
@@ -151,9 +150,9 @@ What one has to know to do it, with the words it was asked for in.
 END
 ```
 
-It prints the new folder. Files that matter go in there: `references/` for what is read, `assets/` for pictures and data, both listed in an `index.md` beside them. A task names nothing outside its folder except web addresses and the code it is about.
+It prints the new folder. Files that matter go in there: `references/` for what is read, `assets/` for pictures and data, each with a line in its `index.md`. A task names nothing outside its folder except web addresses and the code it is about.
 
-Without crunes, copy the shape of another task: a folder `tasks/<YYYY-MM-DD-HHMM>-<a few words>` with `TASK.md`, `README.md` and `AGENTS.md`, and its line in `tasks/index.md`. Take the time from `date`.
+Without crunes, copy the shape of another task: a folder `tasks/<YYYY-MM-DD-HHMM>-<a few words>` with `TASK.md` and an `index.md` of its files, and its line in `tasks/index.md`. Take the time from `date`.
 
 The `status` of a task is one of these, and its line in `tasks/index.md` stands under the same word:
 - `open`: agreed to, not begun. The order there is the order of work.
@@ -198,14 +197,10 @@ Work on <tracker> that has been agreed to.
 # Archive
 ~~~
 
-`<task>/README.md`
+`<task>/index.md`
 
 ~~~markdown
-A task. What it is and where it stands is in [TASK.md](TASK.md).
-~~~
+# Files
 
-`<task>/AGENTS.md`
-
-~~~markdown
-This task is no permission: offer the work and wait for the yes. Its folder is never renamed.
+* [TASK.md](TASK.md) - What it is and where it stands.
 ~~~

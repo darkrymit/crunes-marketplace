@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { frontMatter, parseItem, nameIn, itemLine, namedFiles, brokenNames, brokenLines, itemFaults, listedItems, listFaults, matches, pick, statusFaults, folderName, header, withStatus, addLine, removeLine } from '../src/items.js'
 
 const MAIN = 'TASK.md'
-const whole = (more = {}) => ({ id: '2026-01-01-0900-a', title: 'A', description: 'About a.', status: 'open', tags: [], body: 'x', files: ['TASK.md', 'README.md', 'AGENTS.md'], list: '', ...more })
+const whole = (more = {}) => ({ id: '2026-01-01-0900-a', title: 'A', description: 'About a.', status: 'open', tags: [], body: 'x', files: ['TASK.md', 'index.md'], list: '* [TASK.md](TASK.md)', ...more })
 
 describe('items.js', () => {
   it('reads front matter as people write it', () => {
@@ -37,11 +37,11 @@ describe('items.js', () => {
   })
 
   it('names everything an item misses', () => {
-    assert.deepEqual(itemFaults(whole(), MAIN), [])
-    assert.deepEqual(itemFaults(whole({ title: '', description: '', status: '', body: '', files: [MAIN] }), MAIN), ['no title', 'no description', 'no status', 'no text', 'no README.md', 'no AGENTS.md'])
-    const files = [...whole().files, 'assets/a.png', 'loose.txt']
-    assert.deepEqual(itemFaults(whole({ files }), MAIN), ['has files and no index.md', 'TASK.md names neither assets/a.png nor index.md', 'TASK.md names neither loose.txt nor index.md'])
-    assert.deepEqual(itemFaults(whole({ files, body: 'All files: index.md', list: '* [a](assets/a.png)' }), MAIN), ['loose.txt has no line in its index.md'])
+    assert.deepEqual(itemFaults(whole()), [])
+    assert.deepEqual(itemFaults(whole({ title: '', description: '', status: '', body: '', files: [MAIN] })), ['no title', 'no description', 'no status', 'no text', 'no index.md'])
+    const files = [...whole().files, 'assets/a.png', 'README.md']
+    assert.deepEqual(itemFaults(whole({ files })), ['README.md has no line in its index.md', 'assets/a.png has no line in its index.md'])
+    assert.deepEqual(itemFaults(whole({ files, list: '* [TASK.md](TASK.md)\n* [a](assets/a.png)\n* [r](README.md)' })), [])
   })
 
   it('gives the line to paste for an item without one, and for a line that says something else', () => {

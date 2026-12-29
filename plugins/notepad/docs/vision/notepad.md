@@ -38,7 +38,7 @@ A sticky that has had its time moves to the archive beside the others. It is out
 
 A sticky has to be quick to write, or the thought is gone. One command makes all of it: the folder with the time, the files around the text and the line in the list. Those are the parts an AI gets wrong or forgets. The text it writes itself.
 
-There is no command for changing one, because an AI can edit a file. A first version of this tool had one command with eight settings. The settings went, the command stayed.
+There is no command for changing one, because an AI can edit a file.
 
 Whoever wants more than the plain files names a hook, a rune that is told whenever a sticky is made or archived. What somebody changes by hand it does not hear about.
 

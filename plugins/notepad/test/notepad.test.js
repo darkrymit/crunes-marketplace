@@ -51,7 +51,7 @@ describe('notepad rune, with the permissions the plugin ships', () => {
   const s = (...args) => { const r = spawnSync(process.execPath, [cli, '-p', 'run', 'notepad', ...args], { cwd, encoding: 'utf8' }); return { failed: r.status !== 0, text: r.stdout + r.stderr } }
   const sticky = (dir, title, more = '') => {
     put(`${dir}/STICKY.md`, `---\ntitle: ${title}\ndescription: About it.\nstatus: open\ntags: [idea]\n---\nThe thought.${more}\n`)
-    put(`${dir}/README.md`, 'The text is in [STICKY.md](STICKY.md).\n'); put(`${dir}/AGENTS.md`, 'Not an order.\n')
+    put(`${dir}/index.md`, '* [STICKY.md](STICKY.md) - The thought.\n')
   }
   const files = () => fs.readdirSync(cwd, { recursive: true }).filter(f => /^(?:notes|work)/.test(f)).sort()
 
@@ -69,7 +69,7 @@ describe('notepad rune, with the permissions the plugin ships', () => {
     for (const d of ['notes/notepads', pad, 'work/2026/pi/notepads', 'work/2026/pi/notepads/pi']) for (const f of ['README.md', 'AGENTS.md']) put(`${d}/${f}`, 'x\n')
     put('notes/notepads/index.md', '# Notepads\n\n* [shop](shop/index.md)\n'); put('work/2026/pi/notepads/index.md', '* [pi](pi/index.md)\n')
     sticky(`${board}/${late}`, 'Late parcels', ' See `references/log.txt`.'); sticky(`${board}/${old}`, 'Labels')
-    put(`${board}/${late}/references/log.txt`, 'refresh took nine minutes'); put(`${board}/${late}/index.md`, '* [log.txt](references/log.txt) - the refresh\n')
+    put(`${board}/${late}/references/log.txt`, 'refresh took nine minutes'); put(`${board}/${late}/index.md`, '* [STICKY.md](STICKY.md) - The thought.\n* [log.txt](references/log.txt) - the refresh\n')
     put(`${pad}/index.md`, '---\nnotepad: shop\n---\n# shop\n\n* [Stickies](stickies/index.md)\n')
     const good = `# Stickies\n\n* [Late parcels](${late}/STICKY.md) - About it.\n* [Labels](${old}/STICKY.md) - About it.\n`
     put(`${board}/index.md`, good)
@@ -93,12 +93,12 @@ describe('notepad rune, with the permissions the plugin ships', () => {
     // What people get wrong by hand.
     put(`${board}/index.md`, good.replace(`* [Labels](${old}/STICKY.md) - About it.`, '* [Gone](2026-01-01-0000-gone/STICKY.md) - Gone.').replace('Late parcels', 'Parcels'))
     put('notes/notepads/index.md', '* [shop](shop/index.md)\n* [rebuild](rebuild/index.md)\n')
-    sticky(`${board}/${old}`, 'Labels', ' See assets/a.png and [plan](../../plan.md).'); fs.rmSync(path.join(cwd, board, old, 'AGENTS.md'))
+    sticky(`${board}/${old}`, 'Labels', ' See assets/a.png and [plan](../../plan.md).'); fs.rmSync(path.join(cwd, board, old, 'index.md'))
     const before = files()
     const broken = s('broken', '--all'), dead = s('dead', '--all')
     assert.deepEqual([broken.failed, dead.failed], [true, true])
     for (const part of [/a line for rebuild\/index\.md/, /a line for 2026-01-01-0000-gone\/STICKY\.md/, /names assets\/a\.png, which is not there/, /names \.\.\/\.\.\/plan\.md, which lies outside/]) assert.match(broken.text, part)
-    for (const part of [/labels: no line[\s\S]*\* \[Labels\]\(2026-12-01-0800-labels\/STICKY\.md\) - About it\./, /late-parcels: its line[\s\S]*\* \[Late parcels\]/, /labels: no AGENTS\.md/]) assert.match(dead.text, part)
+    for (const part of [/labels: no line[\s\S]*\* \[Labels\]\(2026-12-01-0800-labels\/STICKY\.md\) - About it\./, /late-parcels: its line[\s\S]*\* \[Late parcels\]/, /labels: no index\.md/]) assert.match(dead.text, part)
     assert.equal(s('broken', 'pi').failed, false)
     assert.deepEqual(files(), before)
   })

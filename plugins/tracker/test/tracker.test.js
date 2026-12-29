@@ -87,6 +87,7 @@ describe('tracker rune, with the permissions the plugin ships', () => {
     assert.deepEqual([ask, first, again].map(r => r.failed), [false, false, false], ask.text + first.text + again.text)
     assert.notEqual(id(first), id(again))
     assert.equal(text(`trackers/shop/tasks/${id(ask)}/TASK.md`), `---\ntitle: "Colours: at night"\ndescription: It can be read.\nstatus: waiting\ntags: [look, night]\n---\n${body}\n`)
+    assert.deepEqual(fs.readdirSync(at(`trackers/shop/tasks/${id(ask)}`)).sort(), ['TASK.md', 'index.md'])
     assert.match(id(ask), /^\d{4}-\d{2}-\d{2}-\d{4}-colours-at-night$/)
     assert.deepEqual([t('broken', '--all'), t('dead', '--all')].map(r => r.failed), [false, false], t('dead', '--all').text)
     assert.match(t('list').text, /\*\*shop\*\* \(3 tasks\) - Work on shop that has been agreed to\.\s+trackers\/shop\/$/m)

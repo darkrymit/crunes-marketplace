@@ -195,7 +195,7 @@ export function commands(kind) {
       if (b.whole) faults.push(...gone(b.dir, b.index, b.files))
       for (const p of b.parts) {
         if (b.whole) faults.push(...gone(p.dir, p.index, p.files))
-        for (const s of p.items) for (const f of [main, ...OWN].filter(f => s.files.includes(f))) {
+        for (const s of p.items) for (const f of [main, 'index.md'].filter(f => s.files.includes(f))) {
           faults.push(...brokenNames(await fs.read(`${s.dir}/${f}`), s.files).map(x => `${s.dir}/${f}: names ${x}`))
         }
       }
@@ -224,7 +224,7 @@ export function commands(kind) {
     faults.push(...looked.flatMap(b => b.parts.flatMap(p => [
       ...listFaults(p.index, p.items, main),
       ...(b.whole ? p.other.map(id => `${id}: a folder without ${main}`) : []),
-      ...p.items.flatMap(s => [...itemFaults(s, main), ...statusFaults(s, p.archived, groups ? s.heading : undefined)].map(f => `${s.id}: ${f}`)),
+      ...p.items.flatMap(s => [...itemFaults(s), ...statusFaults(s, p.archived, groups ? s.heading : undefined)].map(f => `${s.id}: ${f}`)),
     ].map(f => `${p.dir}/${f}`))))
     return verdict('Dead', faults, `Everything can be found: ${checked}.`, problems)
   }

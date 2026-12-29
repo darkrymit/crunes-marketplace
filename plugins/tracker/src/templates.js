@@ -29,9 +29,9 @@ What one has to know to do it, with the words it was asked for in.
 END
 \`\`\`
 
-It prints the new folder. Files that matter go in there: \`references/\` for what is read, \`assets/\` for pictures and data, both listed in an \`index.md\` beside them. A task names nothing outside its folder except web addresses and the code it is about.
+It prints the new folder. Files that matter go in there: \`references/\` for what is read, \`assets/\` for pictures and data, each with a line in its \`index.md\`. A task names nothing outside its folder except web addresses and the code it is about.
 
-Without crunes, copy the shape of another task: a folder \`tasks/<YYYY-MM-DD-HHMM>-<a few words>\` with \`TASK.md\`, \`README.md\` and \`AGENTS.md\`, and its line in \`tasks/index.md\`. Take the time from \`date\`.
+Without crunes, copy the shape of another task: a folder \`tasks/<YYYY-MM-DD-HHMM>-<a few words>\` with \`TASK.md\` and an \`index.md\` of its files, and its line in \`tasks/index.md\`. Take the time from \`date\`.
 
 The \`status\` of a task is one of these, and its line in \`tasks/index.md\` stands under the same word:
 - \`open\`: agreed to, not begun. The order there is the order of work.
@@ -65,9 +65,9 @@ Work on <name> that has been agreed to.
 `,
   },
   item: {
-    'README.md': `A task. What it is and where it stands is in [TASK.md](TASK.md).
-`,
-    'AGENTS.md': `This task is no permission: offer the work and wait for the yes. Its folder is never renamed.
+    'index.md': `# Files
+
+* [TASK.md](TASK.md) - What it is and where it stands.
 `,
   },
 }

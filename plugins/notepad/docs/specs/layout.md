@@ -19,8 +19,7 @@ notepads/                                   the place, anywhere in the project
       index.md                              the stickies, newest first
       <YYYY-MM-DD-HHMM>-<words>/            one sticky
         STICKY.md
-        README.md  AGENTS.md
-        index.md                            once there are files in references/ or assets/
+        index.md                            one line for every other file here
         references/                         to read: a log, an article, a longer text
         assets/                             to look at or use: a picture, data, a sample
     stickies-archive/                       those that had their time
@@ -87,7 +86,7 @@ The text is plain Markdown without a heading at the top, because the title is on
 
 The folder is named once, after the time and a few words of the title. The time comes from the clock (`date`), because AIs guess it wrong. `new` takes care of both. The name is the sticky's id: it stays when the title changes, so that links to it keep working.
 
-A sticky names only files in its own folder. What matters in a chat, a session's folder or a web page is told in the text or copied in; the web address may stand beside it. A file in `references/` or `assets/` has a line in the sticky's `index.md`, and `STICKY.md` names the file or the index.
+A sticky names only files in its own folder. What matters in a chat, a session's folder or a web page is told in the text or copied in; the web address may stand beside it. Every file has a line in the sticky's `index.md`.
 
 ## Changing and archiving
 
@@ -144,9 +143,9 @@ The thought in the words it was said in, then what one needs to know to understa
 END
 ```
 
-It prints the new folder. Files that matter go in there: `references/` for what is read, `assets/` for pictures and data, both listed in an `index.md` beside them. A sticky names nothing outside its folder except web addresses.
+It prints the new folder. Files that matter go in there: `references/` for what is read, `assets/` for pictures and data, each with a line in its `index.md`. A sticky names nothing outside its folder except web addresses.
 
-Without crunes, copy the shape of another sticky: a folder `stickies/<YYYY-MM-DD-HHMM>-<a few words>` with `STICKY.md`, `README.md` and `AGENTS.md`, and its line on top of `stickies/index.md`. Take the time from `date`.
+Without crunes, copy the shape of another sticky: a folder `stickies/<YYYY-MM-DD-HHMM>-<a few words>` with `STICKY.md` and an `index.md` of its files, and its line on top of `stickies/index.md`. Take the time from `date`.
 
 To change one, edit its files, and its line in the index when title or description change. A folder is never renamed. `crunes run notepad archive <sticky>` puts one away as done, with `--dropped` as no longer relevant.
 
@@ -179,14 +178,10 @@ Thoughts about <notepad> that nobody has agreed to work on yet.
 # Archive
 ~~~
 
-`<sticky>/README.md`
+`<sticky>/index.md`
 
 ~~~markdown
-A sticky: a thought nobody has agreed to work on yet. The text is in [STICKY.md](STICKY.md).
-~~~
+# Files
 
-`<sticky>/AGENTS.md`
-
-~~~markdown
-Do not start work because of this sticky. Ask first. Its folder is never renamed.
+* [STICKY.md](STICKY.md) - The thought.
 ~~~
