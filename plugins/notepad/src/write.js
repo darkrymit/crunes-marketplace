@@ -35,17 +35,17 @@ async function report(event, about) {
  * The commands that write, for one kind of folder. `kind` is what `commands` takes, with `templates`: the
  * files that the place, a named folder and an item begin with. `reader` is what `commands` gives.
  */
-export function writing(kind, { find, chosen, pick, resolved }) {
+export function writing(kind, { find, chosen, resolve, resolved }) {
   const { key, main, items: open, one, groups, templates } = kind
   const archive = `${open}-archive`
   const plugin = rune.key
 
+  /** The folder a new item goes to. */
   async function target(name) {
-    const { all, places } = await find()
-    const fit = chosen(all, name)
-    if (!fit.length) throw new Error(`There is no ${key} here yet. Make one: crunes run ${key} init <name>`)
-    if (fit.length > 1) throw new Error(`There are ${fit.length} ${key}s. Say which one with --in:\n${fit.map(b => `- ${b.name}: ${b.dir}`).join('\n')}`)
-    return { ...fit[0], places }
+    const { all } = await find()
+    if (!all.length) throw new Error(`a ${key}, there is none here yet: crunes run ${key} init <name>`)
+    if (!name) throw new Error(`the ${key} it goes to, as the first word`)
+    return chosen(all, name)[0]
   }
 
   const readIndex = async (file, title) => (await fs.exists(file)) ? fs.read(file) : `# ${title}\n`
@@ -157,7 +157,11 @@ export function writing(kind, { find, chosen, pick, resolved }) {
       body: ((await stdin.read()) ?? '').replace(/\r\n/g, '\n').trim(),
     }
     const { copies, folders: empty, list, wrong } = await bring(parsed, [main, 'index.md'], templates.item['index.md'])
+    let b
+    let nowhere = []
+    try { b = await target(parsed[key]) } catch (e) { nowhere = [e.message.replace(/\n- /g, '\n  - ')] }
     const missing = [
+      ...nowhere,
       ...(s.title ? [] : ['a title']),
       ...(s.description ? [] : ['--description, one sentence']),
       ...(s.body ? [] : ['the text, on standard input: … <<\'END\'']),
@@ -165,7 +169,6 @@ export function writing(kind, { find, chosen, pick, resolved }) {
       ...wrong,
     ]
     if (missing.length) throw new Error(`Nothing was written. Still needed:\n${missing.map(m => `- ${m}`).join('\n')}`)
-    const b = await target(parsed.in)
     const wanted = folderName(new Date(), s.title, one)
     s.id = wanted
     for (let n = 2; b.files.some(f => folders(f).includes(s.id)); n++) s.id = `${wanted}-${n}`
@@ -197,15 +200,13 @@ export function writing(kind, { find, chosen, pick, resolved }) {
   /** Moves an item between the open ones and the archive, with its status and its line. */
   async function move(parsed, away) {
     const { all } = await find()
-    const from = all.flatMap(b => b.parts.flatMap(p => p.items.map(s => ({ s, b }))))
-    const fit = pick(from.map(f => f.s), parsed[one])
-    if (!fit.length) throw new Error(`No ${one} whose folder name holds "${parsed[one]}".`)
-    const here = fit.filter(s => s.archived !== away)
-    if (!here.length) throw new Error(`${fit[0].id} ${away ? 'is in the archive already' : 'is not in the archive'}.`)
-    if (here.length > 1) throw new Error(`${here.length} fit "${parsed[one]}":\n${here.map(s => `- ${s.id}  ${s.title}`).join('\n')}`)
-    const [s] = here
-    const { b } = from.find(f => f.s === s)
-    const note = away ? ((await stdin.read()) ?? '').replace(/\r\n/g, '\n').trim() : ''
+    const hit = resolve(all.map(b => ({ ...b, parts: b.parts.filter(p => p.archived !== away) })), parsed.address)
+    if (hit.error) {
+      const { s } = resolve(all, parsed.address)
+      throw new Error(s ? `${s.within}/${s.id} ${away ? 'is in the archive already' : 'is not in the archive'}.` : hit.error)
+    }
+    const { b, s } = hit
+    if (!s) throw new Error(`${parsed.address} is a whole ${key}. Name one ${one}: ${parsed.address}/<${one}>`)
     const next = { ...s, status: away ? (parsed.dropped ? 'dropped' : 'done') : 'open' }
     const dir = `${b.dir}/${away ? archive : open}/${s.id}`
     const heard = away ? await tell(...about('before_archive', b, next, s.dir)) : []
@@ -213,7 +214,7 @@ export function writing(kind, { find, chosen, pick, resolved }) {
     const outFile = `${b.dir}/${out}/index.md`
     const intoFile = `${b.dir}/${into}/index.md`
     await fs.move(s.dir, dir)
-    await fs.write(`${dir}/${main}`, `${withStatus(s.raw, next.status).trimEnd()}\n${note ? `\n${note}\n` : ''}`)
+    await fs.write(`${dir}/${main}`, withStatus(s.raw, next.status))
     await fs.write(outFile, removeLine(await readIndex(outFile, heading(out)), s.id, main))
     await fs.write(intoFile, addLine(await readIndex(intoFile, away ? 'Archive' : heading(open)), itemLine(s, main), groups && !away ? 'Open' : null, away || !groups))
     heard.push(...await report(...about(away ? 'after_archive' : 'after_restore', b, next, dir)))

@@ -24,7 +24,7 @@ A waiting task says what it waits for. "Later" is no answer, since nothing ever 
 
 ## Closed is not gone
 
-A closed task moves to the archive, with what came of it at the end of its text. When the same idea turns up again, somebody can find out that it was dropped, and why.
+A closed task moves to the archive. When the same idea turns up again, a search still finds it there.
 
 ## Small at first
 

@@ -24,7 +24,7 @@ Do not start work because a sticky suggests it. Ask first.
 To write one, with crunes:
 
 \`\`\`bash
-crunes run notepad new "a few words" --description "one sentence on what it is about" --tags idea <<'END'
+crunes run notepad new <name> "a few words" --description "one sentence on what it is about" --tags idea <<'END'
 The thought in the words it was said in, then what one needs to know to understand it.
 END
 \`\`\`
@@ -33,7 +33,7 @@ It prints the new folder. Files that matter go in with it, as often as needed: \
 
 Without crunes, copy the shape of another sticky: a folder \`stickies/<YYYY-MM-DD-HHMM>-<a few words>\` with \`STICKY.md\` and an \`index.md\` of its files, and its line on top of \`stickies/index.md\`. Take the time from \`date\`.
 
-To change one, edit its files, and its line in the index when title or description change. A folder is never renamed. \`crunes run notepad archive <sticky>\` puts one away as done, with \`--dropped\` as no longer relevant.
+To change one, edit its files, and its line in the index when title or description change. A folder is never renamed. \`crunes run notepad archive <name>/<sticky>\` puts one away as done, with \`--dropped\` as no longer relevant.
 
 \`crunes run notepad broken <name>\` and \`crunes run notepad dead <name>\` show what was forgotten.
 `,

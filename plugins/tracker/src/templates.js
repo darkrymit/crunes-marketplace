@@ -24,7 +24,7 @@ A task is work the owner has agreed to do. What you only noticed is no task: tel
 To write one, with crunes:
 
 \`\`\`bash
-crunes run tracker new "a few words" --description "one sentence on how things are when it is done" --tags look <<'END'
+crunes run tracker new <name> "a few words" --description "one sentence on how things are when it is done" --tags look <<'END'
 What one has to know to do it, with the words it was asked for in.
 END
 \`\`\`
@@ -39,7 +39,7 @@ The \`status\` of a task is one of these, and its line in \`tasks/index.md\` sta
 - \`waiting\`: something has to happen first. The text begins with what, or with the question the owner has to answer.
 - \`done\` or \`dropped\`: closed, in the archive.
 
-To change a task, edit its files, and its line when title, description or status change. A folder is never renamed. \`crunes run tracker archive <task>\` closes one as done, with \`--dropped\` as dropped. What came of it can be given on standard input.
+To change a task, edit its files, and its line when title, description or status change. A folder is never renamed. \`crunes run tracker archive <name>/<task>\` closes one as done, with \`--dropped\` as dropped.
 
 \`crunes run tracker broken <name>\` and \`crunes run tracker dead <name>\` show what was forgotten.
 `,

@@ -29,7 +29,7 @@ What a notepad is for and how its files look, with templates to copy, comes with
 
 ```bash
 crunes run notepad init shop
-crunes run notepad new "Late parcels" --description "Hear about a late parcel in time." --tags idea <<'END'
+crunes run notepad new shop "Late parcels" --description "Hear about a late parcel in time." --tags idea <<'END'
 I only notice it when it's too late.
 END
 ```
@@ -39,10 +39,10 @@ The text comes on standard input. With `<<'END'` quotes, backticks and `$` need 
 | Command | Does |
 |---|---|
 | `init <name>` | makes a notepad with its index, README and AGENTS, in the folder where the others are or in `notepads/`; `--at` names another |
-| `new [title]` | makes a sticky in one step: the folder with the time, `STICKY.md`, `index.md` and the line in `stickies/index.md`. `--description`, `--tags a,b`, `--status open\|active\|waiting`, and `--in <notepad>` when there are several. `--asset` and `--reference` bring files along. Lists everything that is missing and then writes nothing |
+| `new <notepad> <title>` | makes a sticky in one step: the folder with the time, `STICKY.md`, `index.md` and the line in `stickies/index.md`. `--description`, `--tags a,b`, `--status open\|active\|waiting`. `--asset` and `--reference` bring files along. Lists everything that is missing and then writes nothing |
 | `add <address>` | puts files into a sticky that is there already, with `--asset` and `--reference`, and lists them in its `index.md` |
-| `archive <sticky>` | moves it to `stickies-archive/` as `done`, or with `--dropped` as `dropped`; a text on standard input is added at its end |
-| `restore <sticky>` | takes it out again as `open` |
+| `archive <address>` | moves it to `stickies-archive/` as `done`, or with `--dropped` as `dropped` |
+| `restore <address>` | takes it out again as `open` |
 | `list` | every notepad with what its index says about it and how many stickies are open |
 | `read <address...>` | `read shop` shows the open stickies of shop, `read shop/late-parcels` one sticky in full with the names of its files. For a whole notepad: `--tag`, `--archive`, `--sort new\|old` |
 | `search <notepad> <words...>` | those that hold all the words, archived ones and text files in `references/` up to 500 kB included; `search --all <words...>` looks into every notepad |

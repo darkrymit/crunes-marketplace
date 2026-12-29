@@ -70,20 +70,20 @@ describe('tracker rune, with the permissions the plugin ships', () => {
   after(() => fs.rmSync(cwd, { recursive: true, force: true }))
 
   it('makes a tracker and tasks that its own checks find nothing wrong with', () => {
-    assert.match(t('new', 'x', '--description', 'y').text, /Still needed:\n- the text, on standard input/)
-    assert.match(say('x', 'new', 'x', '--description', 'y').text, /no tracker here yet.*init <name>/)
+    assert.match(t('new', 'shop', 'x', '--description', 'y').text, /Still needed:\n- a tracker, there is none here yet.*init <name>\n- the text, on standard input/)
     assert.equal(t('init', 'shop').failed, false)
     assert.match(t('init', 'shop').text, /is there already/)
     assert.match(t('dead', '--all').text, /Everything can be found: 0 tasks in 1 tracker/)
 
     const empty = all()
     const wrong = t('new', '--status', 'soon')
-    for (const part of [/a title/, /--description/, /the text/, /"soon" is none/]) assert.match(wrong.text, part)
+    for (const part of [/the tracker it goes to/, /a title/, /--description/, /the text/, /"soon" is none/]) assert.match(wrong.text, part)
+    assert.match(say('x', 'new', 'A title alone', '--description', 'x').text, /No tracker "A title alone"[\s\S]*- shop[\s\S]*a title/)
     assert.deepEqual(all(), empty)
 
     const body = 'Which one? `x` "y" $z\n\n## Tried\n\nNothing yet.'
-    const ask = say(body, 'new', 'Colours: at night', '--description', 'It can be read.', '--status', 'waiting', '--tags', 'look, #Night')
-    const first = say('Do it.', 'new', 'First', '--description', 'It is done.'), again = say('Do it.', 'new', 'First', '--description', 'It is done.')
+    const ask = say(body, 'new', 'shop', 'Colours: at night', '--description', 'It can be read.', '--status', 'waiting', '--tags', 'look, #Night')
+    const first = say('Do it.', 'new', 'shop', 'First', '--description', 'It is done.'), again = say('Do it.', 'new', 'shop', 'First', '--description', 'It is done.')
     assert.deepEqual([ask, first, again].map(r => r.failed), [false, false, false], ask.text + first.text + again.text)
     assert.notEqual(id(first), id(again))
     assert.equal(text(`trackers/shop/tasks/${id(ask)}/TASK.md`), `---\ntitle: "Colours: at night"\ndescription: It can be read.\nstatus: waiting\ntags: [look, night]\n---\n${body}\n`)
@@ -95,21 +95,23 @@ describe('tracker rune, with the permissions the plugin ships', () => {
     assert.match(read, /## shop \(3\)[\s\S]*Waiting \(1\)[\s\S]*Colours: at night[\s\S]*Open \(2\)[\s\S]*First[\s\S]*First/)
     assert.doesNotMatch(read, /Which one|Active \(0\)/)
     assert.match(t('read', 'colours').text, /no permission[\s\S]*## Tried/)
-    assert.match(say('See `assets/a.png`.', 'new', 'With a file', '--description', 'x').text, /Bring them in with add[\s\S]*assets\/a\.png/)
-    assert.equal(t('archive', 'with-a-file', '--dropped').failed, false)
+    assert.match(say('See `assets/a.png`.', 'new', 'shop', 'With a file', '--description', 'x').text, /Bring them in with add[\s\S]*assets\/a\.png/)
+    assert.equal(t('archive', 'shop/with-a-file', '--dropped').failed, false)
   })
 
-  it('closes a task with what came of it, and opens it again', () => {
-    const closed = say('Dark is the default now.', 'archive', 'colours')
+  it('closes a task and opens it again, and changes nothing but its status', () => {
+    assert.match(t('archive', 'shop').text, /is a whole tracker/)
+    assert.match(t('restore', 'shop/colours').text, /is not in the archive/)
+    const closed = t('archive', 'shop/colours')
     assert.match(closed.text, /`done`: trackers\/shop\/tasks-archive\//)
     const file = fs.readdirSync(at('trackers/shop/tasks-archive')).find(f => f.includes('colours'))
-    assert.match(text(`trackers/shop/tasks-archive/${file}/TASK.md`), /status: done[\s\S]*Nothing yet\.\n\nDark is the default now\.\n$/)
+    assert.match(text(`trackers/shop/tasks-archive/${file}/TASK.md`), /status: done[\s\S]*Nothing yet\.\n$/)
     assert.doesNotMatch(text('trackers/shop/tasks/index.md'), /colours/)
     assert.match(t('read', 'shop', '--archive').text, /Colours[\s\S]*· done/)
-    assert.match(t('search', 'shop', 'default').text, /1 found[\s\S]*`shop\/\S+-colours-at-night` · done/)
-    assert.match(t('archive', 'colours').text, /in the archive already/)
+    assert.match(t('search', 'shop', 'nothing', 'yet').text, /1 found[\s\S]*`shop\/\S+-colours-at-night` · done/)
+    assert.match(t('archive', 'shop/colours').text, /in the archive already/)
     assert.equal(t('dead', 'shop').failed, false)
-    assert.equal(t('restore', 'colours').failed, false)
+    assert.equal(t('restore', 'shop/colours').failed, false)
     assert.match(text('trackers/shop/tasks/index.md'), /## Open\n.*First.*\n.*First.*\n.*Colours/)
     assert.equal(t('dead', 'shop').failed, false, t('dead', 'shop').text)
   })
@@ -133,9 +135,9 @@ describe('tracker rune, with the permissions the plugin ships', () => {
     fs.cpSync(at('trackers'), kept, { recursive: true })
     for (const name of ['app', 'site']) {
       assert.equal(t('init', name).failed, false)
-      assert.equal(say(`Icons of ${name}.`, 'new', 'Dark icons', '--description', 'x', '--tags', name, '--in', name).failed, false)
+      assert.equal(say(`Icons of ${name}.`, 'new', name, 'Dark icons', '--description', 'x', '--tags', name).failed, false)
     }
-    assert.equal(say('x', 'new', 'Later one', '--description', 'x', '--in', 'app').failed, false)
+    assert.equal(say('x', 'new', 'app', 'Later one', '--description', 'x').failed, false)
     assert.match(t('read', 'app/dark').text, /## app\/\S+-dark-icons\n[\s\S]*Icons of app/)
     const two = t('read', 'dark-icons')
     assert.ok(two.failed && /2 fit[\s\S]*- app\/\S+-dark-icons[\s\S]*- site\/\S+-dark-icons/.test(two.text), two.text)
@@ -143,6 +145,11 @@ describe('tracker rune, with the permissions the plugin ships', () => {
     for (const ref of [full, `trackers/${full.replace('/', '/tasks/')}/TASK.md`, `${at('trackers')}\\${full.replace('/', '\\tasks\\')}\\TASK.md:7`]) assert.match(t('read', ref).text, /Icons of site/, ref)
     const both = t('read', 'app/dark', 'site').text
     assert.ok(/Icons of app[\s\S]*## site \(1\)/.test(both), both)
+    assert.match(t('archive', 'dark-icons').text, /2 fit/)
+    assert.equal(t('archive', 'app/dark-icons').failed, false)
+    assert.match(t('read', 'app/dark-icons').text, /status: done/)
+    assert.match(t('read', 'site/dark-icons').text, /status: open/)
+    assert.equal(t('restore', 'app/dark-icons').failed, false)
     const order = (...args) => [...t('read', 'app', ...args).text.matchAll(/\*\*(.*?)\*\*/g)].map(m => m[1])
     put('trackers/app/tasks/2020-01-01-0000-old/TASK.md', '---\ntitle: Old\ndescription: x\nstatus: open\n---\nx\n')
     assert.equal(order('--sort', 'old')[0], 'Old')
@@ -167,7 +174,7 @@ describe('tracker rune, with the permissions the plugin ships', () => {
     const png = Buffer.from([0x89, 0x50, 0, 0xff, 0x0a])
     for (const f of ['home/Downloads/x (1).png', 'home/Downloads/icons/sun.svg', 'home/Downloads/icons/old/moon.svg', 'home/Desktop/moon-final.svg', 'home/.ssh/id', 'home/private.txt', 'log.txt', '.env']) { fs.mkdirSync(path.dirname(at(f)), { recursive: true }); fs.writeFileSync(at(f), png) }
 
-    const made = run('See assets/icons/ and references/log.txt.', 'new', 'Has files', '--description', 'x', '--asset', 'icons/=~/Downloads/icons: As they are today', '--asset', '~/Downloads/x (1).png', '--reference', 'log.txt: What it said')
+    const made = run('See assets/icons/ and references/log.txt.', 'new', 'shop', 'Has files', '--description', 'x', '--asset', 'icons/=~/Downloads/icons: As they are today', '--asset', '~/Downloads/x (1).png', '--reference', 'log.txt: What it said')
     assert.equal(made.failed, false, made.text)
     assert.doesNotMatch(made.text, /Bring them in/)
     const dir = `trackers/shop/tasks/${id(made)}`
@@ -198,7 +205,7 @@ describe('tracker rune, with the permissions the plugin ships', () => {
     ]
     for (const [args, says] of wrong) { const r = run('', 'add', 'shop/has-files', ...args); assert.ok(r.failed && says.test(r.text), args.join(' ') + r.text) }
     assert.match(run('', 'add', 'shop', '--asset', 'log.txt').text, /is a whole tracker/)
-    const none = run('x', 'new', 'Not made', '--description', 'x', '--asset', 'log.txt', '--asset', 'nothing.txt')
+    const none = run('x', 'new', 'shop', 'Not made', '--description', 'x', '--asset', 'log.txt', '--asset', 'nothing.txt')
     assert.ok(none.failed && /Still needed:[\s\S]*nothing\.txt: is not there/.test(none.text), none.text)
     assert.deepEqual(all(), before)
     fs.rmSync(at('trackers'), { recursive: true }); fs.cpSync(kept, at('trackers'), { recursive: true }); fs.rmSync(kept, { recursive: true })
@@ -209,15 +216,15 @@ describe('tracker rune, with the permissions the plugin ships', () => {
     put('.crunes/refuse.cjs', "const e = JSON.parse(require('fs').readFileSync(0, 'utf8')); if (e.item.title.includes('never') && e.event === 'before_create' || e.item.title.includes('later') && e.event.startsWith('after')) { console.error('not like this'); process.exit(3) }\n")
     const more = { log: { run: { command: '.crunes/log.rune.js', permissions: { allow: ['fs.write:seen.txt', 'fs.read:seen.txt'] } } }, refuse: { run: { command: 'node', argv: ['.crunes/refuse.cjs'] } } }
     config(['refuse', 'log'], more)
-    const good = say('x', 'new', 'Fine', '--description', 'x')
+    const good = say('x', 'new', 'shop', 'Fine', '--description', 'x')
     assert.match(good.text, /tasks\/\S+-fine\/[\s\S]*log: noted trackers\/shop\/tasks\//)
     assert.equal(text('seen.txt'), 'before_create task shop Fine open\nafter_create task shop Fine open\n')
 
     const kept = all()
-    const no = say('x', 'new', 'never this', '--description', 'x')
+    const no = say('x', 'new', 'shop', 'never this', '--description', 'x')
     assert.ok(no.failed && /hook refuse said no to before_create: .*not like this/s.test(no.text), no.text)
     assert.deepEqual(all(), kept)
-    const back = say('x', 'new', 'later no', '--description', 'x')
+    const back = say('x', 'new', 'shop', 'later no', '--description', 'x')
     assert.ok(back.failed && /not like this[\s\S]*Nothing was kept/.test(back.text), back.text)
     assert.deepEqual(all(), kept)
     const madeBack = t('init', 'later')
@@ -225,10 +232,10 @@ describe('tracker rune, with the permissions the plugin ships', () => {
     assert.deepEqual(all(), kept)
 
     config(['nobody'], more)
-    const missing = say('x', 'new', 'Fine', '--description', 'x')
+    const missing = say('x', 'new', 'shop', 'Fine', '--description', 'x')
     assert.ok(missing.failed && /hook nobody [\s\S]*Unknown key/.test(missing.text), missing.text)
     config(['log'], more)
-    assert.equal(t('archive', 'fine').failed, false)
+    assert.equal(t('archive', 'shop/fine').failed, false)
     assert.match(text('seen.txt'), /before_archive task shop Fine done\nafter_archive task shop Fine done\n$/)
   })
 })

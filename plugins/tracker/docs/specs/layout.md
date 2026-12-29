@@ -99,7 +99,7 @@ A task names only files in its own folder, web addresses, and the code it is abo
 
 A task is changed by editing its files. When title, description or status change, so does its line in `tasks/index.md`, which stands under the heading of the status.
 
-A closed task moves to `tasks-archive/` with its line, on top of the index there, and its status becomes `done` or `dropped`: `crunes run tracker archive <task>`. What came of it is added to its text.
+A closed task moves to `tasks-archive/` with its line, on top of the index there, and its status becomes `done` or `dropped`: `crunes run tracker archive <tracker>/<task>`.
 
 ## Templates
 
@@ -145,7 +145,7 @@ A task is work the owner has agreed to do. What you only noticed is no task: tel
 To write one, with crunes:
 
 ```bash
-crunes run tracker new "a few words" --description "one sentence on how things are when it is done" --tags look <<'END'
+crunes run tracker new <tracker> "a few words" --description "one sentence on how things are when it is done" --tags look <<'END'
 What one has to know to do it, with the words it was asked for in.
 END
 ```
@@ -160,7 +160,7 @@ The `status` of a task is one of these, and its line in `tasks/index.md` stands 
 - `waiting`: something has to happen first. The text begins with what, or with the question the owner has to answer.
 - `done` or `dropped`: closed, in the archive.
 
-To change a task, edit its files, and its line when title, description or status change. A folder is never renamed. `crunes run tracker archive <task>` closes one as done, with `--dropped` as dropped. What came of it can be given on standard input.
+To change a task, edit its files, and its line when title, description or status change. A folder is never renamed. `crunes run tracker archive <tracker>/<task>` closes one as done, with `--dropped` as dropped.
 
 `crunes run tracker broken <tracker>` and `crunes run tracker dead <tracker>` show what was forgotten.
 ~~~
