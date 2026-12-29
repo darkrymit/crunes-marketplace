@@ -24,7 +24,10 @@ function splitFrontmatter(text) {
   }
 }
 
-/* The bundle's own H1 and the prose before its first ## heading. Taken from the
+/* `* [Title](target) - description`, as an index lists what lies beside it. */
+const BULLET = /^\s*[*-]\s+\[(.*)\]\(([^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\)(?:\s+[-–—]\s+(.*?))?\s*$/
+
+/* The bundle's own H1 and the prose before its first ## heading or list. Taken from the
  * bundle rather than from configuration so it cannot drift from what the bundle
  * actually says. */
 function headline(body) {
@@ -35,7 +38,7 @@ function headline(body) {
       if (line.startsWith('# ')) title = line.slice(2).trim()
       continue
     }
-    if (line.startsWith('## ')) break
+    if (line.startsWith('## ') || BULLET.test(line)) break
     intro.push(line)
   }
   return { title, intro: intro.join('\n').trim() }
@@ -373,6 +376,110 @@ function resolveRef(ref, bundles, baseFilter) {
   return { error: `${ref} — in ${hits.length} bundles. Use one of: ${full.join('  ')}`, fatal: false }
 }
 
+/* ---------- checks ---------- */
+
+/* Findings are errors, so that a script that calls a check gets exit code 1. A warning is something that
+ * cannot be decided here, such as a link into a bundle this project does not have. */
+const report = (bundle, items, fine) => section.create(bundle.id, items.length ? { type: 'problems', items } : { type: 'markdown', content: `✓ ${fine}` }, { title: bundle.title || bundle.id })
+
+const unread = problems => (problems.length ? [section.create('knowledge-base:problems', { type: 'problems', items: problems.map(message => ({ severity: 'error', message: `could not search ${message}` })) }, { title: 'Problems' })] : [])
+
+/* The bundles to check, each with whether something in it, by its bundle-absolute path, was asked for. */
+function scope(name, { refs, all }, bundles) {
+  const wanted = [].concat(refs ?? [])
+  if (!wanted.length && !all) throw new Error(`Say what to check: knowledge-base ${name} <ref>, or --all for every knowledge base.`)
+  if (!bundles.length) throw new Error(`No knowledge base in: ${vars.read('roots', ['.']).join(', ')}\nOne is a folder whose index.md says \`knowledge_base: <name>\` at the top.`)
+  if (all) return bundles.map(bundle => ({ bundle, asked: () => true }))
+  const hits = wanted.map(ref => resolveRef(ref, bundles, null))
+  const wrong = hits.filter(h => h.error)
+  if (wrong.length) throw new Error(wrong.map(h => h.error).join('\n'))
+  return [...new Set(hits.map(h => h.bundle))].map(bundle => ({
+    bundle,
+    asked: abs => hits.some(h => h.bundle === bundle && (h.doc ? h.doc.abs === abs : abs === h.index.dirAbs || abs.startsWith(`${h.index.dirAbs}/`))),
+  }))
+}
+
+const bodyOf = async path => splitFrontmatter((await fs.read(path, { throw: false })) ?? '').body
+
+/* Links that lead nowhere, page by page. */
+async function broken(bundle, asked, bundles) {
+  const items = []
+  let links = 0
+  const sources = [...bundle.docs.filter(d => asked(d.abs)), ...bundle.indexes.filter(i => asked(i.dirAbs))]
+  for (const source of sources) {
+    for (const target of linksIn(await bodyOf(source.path), source.abs)) {
+      links++
+      const { error, fatal } = resolveRef(target, bundles, target.startsWith('/') ? bundle.id : null)
+      if (error) items.push({ severity: fatal === false ? 'warning' : 'error', message: `${source.ref}: ${error}` })
+    }
+  }
+  return report(bundle, items, `${sources.length} document(s), ${links} link(s). All links valid.`)
+}
+
+/* At a bundle's root these two are for readers who do not know the format, and need no front matter. */
+const isDocument = doc => doc.abs !== '/README.md' && doc.abs !== '/AGENTS.md'
+
+/* Lines of the indexes that no longer say what the page or folder beside them says about itself. */
+async function drifted(bundle) {
+  const found = []
+  for (const index of bundle.indexes) {
+    for (const line of (await bodyOf(index.path)).replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, '').split(/\r?\n/)) {
+      const [, title, link, says = ''] = line.match(BULLET) ?? []
+      const [target] = link ? linksIn(`[x](${link})`, index.abs) : []
+      if (!target?.startsWith('/')) continue
+      const { doc, index: folder } = resolveRef(target, [bundle], bundle.id)
+      const own = doc ? doc.abs : folder?.dirAbs
+      if (!own || dirOf(own) !== index.dirAbs || (doc && !isDocument(doc))) continue
+      const now = doc ? doc.description : headline(await bodyOf(folder.path)).intro.split(/\n\s*\n/)[0].replace(/\s+/g, ' ')
+      if (now && now.trim() !== says) found.push({ abs: own, message: `${(doc ?? folder).ref}: its line in ${bundle.id}${index.abs} says something else. Now:\n* [${title}](${link}) - ${now.trim()}` })
+    }
+  }
+  return found
+}
+
+/* What nobody is led to, and what somebody would be told wrongly or not at all. */
+async function dead(bundle, asked, referenced) {
+  const pages = bundle.docs
+  const folders = bundle.indexes.filter(i => i.dirAbs !== '')
+  const faults = [
+    ...[...pages.map(d => ({ ref: d.ref, abs: d.abs })), ...folders.map(i => ({ ref: i.ref, abs: i.dirAbs }))]
+      .filter(i => !referenced.has(i.ref)).map(({ ref, abs }) => ({ abs, message: `${ref}: unreferenced, no index and no page links to it` })),
+    ...pages.filter(isDocument).flatMap(d => (d.malformed ? ['front matter that cannot be read as YAML; a text with a colon in it needs quotes'] : ['title', 'description'].filter(k => !d[k]).map(k => `no ${k}`)).map(says => ({ abs: d.abs, message: `${d.ref}: ${says}` }))),
+    ...await drifted(bundle),
+  ]
+  const items = faults.filter(f => asked(f.abs)).map(({ message }) => ({ severity: 'error', message }))
+  return report(bundle, items, `All ${[...pages.map(d => d.abs), ...folders.map(i => i.dirAbs)].filter(asked).length} document(s) are referenced, and the indexes say what they say.`)
+}
+
+/* Everything any page or index links to, over all bundles. */
+async function linkedRefs(bundles) {
+  const referenced = new Set()
+  for (const b of bundles) for (const item of [...b.docs, ...b.indexes]) {
+    for (const target of linksIn(await bodyOf(item.path), item.abs)) {
+      const hit = resolveRef(target, bundles, target.startsWith('/') ? b.id : null)
+      if (!hit.error) referenced.add((hit.doc ?? hit.index).ref)
+    }
+  }
+  return referenced
+}
+
+/* ---------- search ---------- */
+
+/* Documents that hold all the words, in their text or in what their front matter says about them. */
+async function search(args, bundles) {
+  const words = [args.all ? args.name : null, ...[].concat(args.words ?? [])].filter(w => w != null).flatMap(w => String(w).split(/\s+/)).filter(Boolean).map(w => w.toLowerCase())
+  if (!words.length) throw new Error('Say where and what: knowledge-base search <name> <words...>, or --all <words...> for every knowledge base.')
+  const looked = args.all ? bundles : bundles.filter(b => b.id === args.name)
+  if (!looked.length) throw new Error(`No knowledge base "${args.name}". Known: ${bundles.map(b => b.id).join(', ')}`)
+  const hits = []
+  for (const b of looked) for (const d of b.docs) {
+    const { body } = await readBody(d, b)
+    const text = [d.ref, d.title, d.description, d.type, d.tags.join(' '), body].join('\n').toLowerCase()
+    if (words.every(w => text.includes(w))) hits.push(`- **${d.title || d.abs.slice(1)}**${d.description ? ` - ${d.description}` : ''}\n  ${md.code(d.ref)}${d.status && d.status !== 'stable' ? ` · ${d.status}` : ''}${d.tags.length ? ` · #${d.tags.join(' #')}` : ''}`)
+  }
+  return section.create('search', { type: 'markdown', content: hits.length ? `${hits.length} found\n\n${hits.join('\n')}` : `Nothing holds all of: ${words.join(', ')}` }, { title: 'search' })
+}
+
 /* ---------- rune ---------- */
 
 export function args(b) {
@@ -384,17 +491,14 @@ export function args(b) {
     .command('read', 'Full text of documents or of a directory index, with links in brief', c => {
       c.positional('<refs...>', 'Documents or directories. A directory reads its index.')
     })
-    .command('broken', 'Find broken or unresolvable links in documents', c => {
-      c.positional('[refs...]', 'Documents, directories, or bundles to check from (default: requires refs or --all)')
-      c.option('--all', 'Check all documents across all bundles', false)
-      c.option('-r, --recursive', 'Traverse outbound links recursively until all reachable documents are verified', false)
-      c.option('-d, --depth <n>', 'Maximum link hop depth from seed references')
-      c.option('-l, --limit <n>', 'Maximum documents visited during traversal (default: 500)')
-      c.option('--brief', 'Output only summary and broken links', false)
+    .command('search', 'Documents that hold all the words, in their text, title, description or tags', c => {
+      c.positional('[name]', 'Knowledge base to look in; left out with --all').positional('[words...]', 'Words').option('--all', 'In every knowledge base', false)
     })
-    .command('dead', 'Find unreferenced (orphaned) documents or directories in knowledge bundles', c => {
-      c.positional('[refs...]', 'Bundle(s) or directories to check within (default: requires refs or --all)')
-      c.option('--all', 'Check across all bundles', false)
+    .command('broken', 'Find links that lead nowhere', c => {
+      c.positional('[refs...]', 'Documents, folders or knowledge bases').option('--all', 'Every knowledge base', false)
+    })
+    .command('dead', 'Find documents nobody links to, a missing title or description, and index lines that say something else than the document', c => {
+      c.positional('[refs...]', 'Documents, folders or knowledge bases').option('--all', 'Every knowledge base', false)
     })
 }
 
@@ -516,310 +620,16 @@ export async function run(args) {
       return out
     }
 
-    case 'broken': {
-      const refs = Array.isArray(args.refs) ? args.refs : []
-      const isRecursive = !!args.recursive
-      const rawLimit = args.limit !== undefined ? Number(args.limit) : 500
-      const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? rawLimit : 500
-      const rawDepth = args.depth !== undefined ? Number(args.depth) : undefined
-      const maxDepth = Number.isFinite(rawDepth)
-        ? rawDepth
-        : (isRecursive ? Infinity : (refs.length > 0 ? 1 : 0))
+    case 'search':
+      return [await search(args, bundles), ...unread(problems)]
 
-      if (refs.length === 0 && !args.all) {
-        return section.create('knowledge-base', {
-          type: 'markdown',
-          content:
-            'broken needs at least one ref or --all.\n' +
-            'To audit all bundles: knowledge-base broken --all\n' +
-            'Find refs with: knowledge-base list',
-        }, { title: 'broken' })
-      }
-
-      if (bundles.length === 0) {
-        const roots = vars.read('roots', ['.'])
-        return section.create('knowledge-base:broken', {
-          type: 'markdown',
-          content:
-            `No bundles found to check under: ${roots.join(', ')}\n` +
-            'A bundle root is an index.md whose frontmatter says `knowledge_base: <name>`.' +
-            problemBlock(problems),
-        }, { title: 'knowledge-base broken' })
-      }
-
-      // Determine seeds
-      const seeds = []
-      const unresolvedSeeds = []
-
-      if (refs.length > 0) {
-        for (const ref of refs) {
-          const hit = resolveRef(ref, bundles, null)
-          if (hit.error) {
-            unresolvedSeeds.push({ ref, error: hit.error })
-          } else if (hit.doc) {
-            seeds.push({ doc: hit.doc, bundle: hit.bundle })
-          } else if (hit.index) {
-            seeds.push({ index: hit.index, bundle: hit.bundle })
-            const subDocs = hit.bundle.docs.filter(d => hit.index.dirAbs === '' || d.abs.startsWith(hit.index.dirAbs + '/'))
-            for (const sd of subDocs) seeds.push({ doc: sd, bundle: hit.bundle })
-          }
-        }
-      } else {
-        for (const b of bundles) {
-          for (const d of b.docs) seeds.push({ doc: d, bundle: b })
-          for (const i of b.indexes) seeds.push({ index: i, bundle: b })
-        }
-      }
-
-      const queue = seeds.map(s => ({ ...s, depth: 0 }))
-      const visited = new Set()
-      const bundleStats = new Map()
-      const brokenByBundle = new Map()
-
-      for (const b of bundles) {
-        bundleStats.set(b.id, { visitedCount: 0, linksCount: 0, bundle: b })
-        brokenByBundle.set(b.id, [])
-      }
-
-      while (queue.length > 0 && visited.size < limit) {
-        const item = queue.shift()
-        const source = item.doc || item.index
-        const sourceKey = source.ref || source.path
-        if (visited.has(sourceKey)) continue
-        visited.add(sourceKey)
-
-        const bundleId = item.bundle.id
-        const stats = bundleStats.get(bundleId)
-        if (stats) stats.visitedCount++
-
-        const text = await fs.read(source.path, { throw: false })
-        if (text === null) {
-          if (brokenByBundle.has(bundleId)) {
-            brokenByBundle.get(bundleId).push({ source: sourceKey, target: source.path, error: 'Could not read file from disk', fatal: true })
-          }
-          continue
-        }
-
-        const { body } = splitFrontmatter(text)
-        const links = linksIn(body, source.abs)
-        if (stats) stats.linksCount += links.length
-
-        for (const target of links) {
-          const link = resolveRef(target, bundles, target.startsWith('/') ? bundleId : null)
-
-          if (link.error) {
-            if (brokenByBundle.has(bundleId)) {
-              brokenByBundle.get(bundleId).push({ source: sourceKey, target, error: link.error, fatal: link.fatal !== false })
-            }
-          } else if (link.doc && item.depth + 1 <= maxDepth && !visited.has(link.doc.ref)) {
-            queue.push({ doc: link.doc, bundle: link.bundle, depth: item.depth + 1 })
-          }
-        }
-      }
-
-      const unchecked = new Set(queue.map(i => (i.doc || i.index).ref).filter(ref => !visited.has(ref)))
-
-      const out = []
-
-      if (unresolvedSeeds.length > 0) {
-        const seedLines = unresolvedSeeds.map(s => `  ✗ ${s.error}`).join('\n')
-        out.push(section.create('knowledge-base:unresolved', {
-          type: 'markdown',
-          content: `Unresolved seed references:\n${seedLines}`,
-        }, { title: 'Unresolved seeds' }))
-      }
-
-      if (unchecked.size > 0) {
-        out.push(section.create('knowledge-base:limit', {
-          type: 'markdown',
-          content: `! Stopped after ${visited.size} document(s) (--limit). At least ${unchecked.size} more were not checked.`,
-        }, { title: 'Incomplete' }))
-      }
-
-      for (const [bId, stats] of bundleStats.entries()) {
-        if (stats.visitedCount === 0 && refs.length > 0) continue
-        const broken = brokenByBundle.get(bId) || []
-
-        if (broken.length === 0) {
-          out.push(section.create(bId, {
-            type: 'markdown',
-            content: `✓ Verified ${stats.visitedCount} document(s), ${stats.linksCount} link(s). ${unchecked.size > 0 ? 'No broken links in those.' : 'All links valid.'}`,
-          }, { title: stats.bundle.title || bId }))
-        } else {
-          const fatalCount = broken.filter(b => b.fatal).length
-          const warnCount = broken.filter(b => !b.fatal).length
-
-          let summaryLine = ''
-          if (fatalCount > 0 && warnCount > 0) {
-            summaryLine = `✗ Found ${fatalCount} broken link(s) and ${warnCount} warning(s) across ${stats.visitedCount} document(s) checked (${stats.linksCount} total links verified).\n`
-          } else if (fatalCount > 0) {
-            summaryLine = `✗ Found ${fatalCount} broken link(s) across ${stats.visitedCount} document(s) checked (${stats.linksCount} total links verified).\n`
-          } else {
-            summaryLine = `! Found ${warnCount} warning(s) across ${stats.visitedCount} document(s) checked (${stats.linksCount} total links verified).\n`
-          }
-
-          const rows = [summaryLine]
-          const bySource = new Map()
-          for (const b of broken) {
-            if (!bySource.has(b.source)) bySource.set(b.source, [])
-            bySource.get(b.source).push(b)
-          }
-          for (const [src, items] of bySource.entries()) {
-            rows.push(src)
-            for (const it of items) {
-              const sym = it.fatal ? '✗' : '!'
-              rows.push(`  ${sym} ${it.error}`)
-            }
-            rows.push('')
-          }
-
-          out.push(section.create(bId, {
-            type: 'markdown',
-            content: rows.join('\n').trim(),
-          }, { title: stats.bundle.title || bId }))
-        }
-      }
-
-      if (problems.length) {
-        out.push(section.create('knowledge-base:problems', {
-          type: 'markdown',
-          content: problemBlock(problems).trim(),
-        }, { title: 'Problems' }))
-      }
-
-      return out
-    }
+    case 'broken':
+      return [...await Promise.all(scope('broken', args, bundles).map(({ bundle, asked }) => broken(bundle, asked, bundles))), ...unread(problems)]
 
     case 'dead': {
-      const refs = Array.isArray(args.refs) ? args.refs : []
-
-      if (refs.length === 0 && !args.all) {
-        return section.create('knowledge-base', {
-          type: 'markdown',
-          content:
-            'dead needs at least one ref or --all.\n' +
-            'To check all bundles: knowledge-base dead --all\n' +
-            'Find refs with: knowledge-base list',
-        }, { title: 'dead' })
-      }
-
-      if (bundles.length === 0) {
-        const roots = vars.read('roots', ['.'])
-        return section.create('knowledge-base:dead', {
-          type: 'markdown',
-          content:
-            `No bundles found to check under: ${roots.join(', ')}\n` +
-            'A bundle root is an index.md whose frontmatter says `knowledge_base: <name>`.' +
-            problemBlock(problems),
-        }, { title: 'knowledge-base dead' })
-      }
-
-      // 1. Collect all incoming links across the entire corpus
-      const referenced = new Set()
-      for (const b of bundles) {
-        for (const item of [...b.docs, ...b.indexes]) {
-          const text = await fs.read(item.path, { throw: false })
-          if (text === null) continue
-          const { body } = splitFrontmatter(text)
-          for (const target of linksIn(body, item.abs)) {
-            const hit = resolveRef(target, bundles, target.startsWith('/') ? b.id : null)
-            if (hit.doc) referenced.add(hit.doc.ref)
-            if (hit.index) referenced.add(hit.index.ref)
-          }
-        }
-      }
-
-      // 2. Determine target items to audit per bundle
-      const targetsByBundle = new Map()
-      const unresolvedSeeds = []
-
-      for (const b of bundles) {
-        targetsByBundle.set(b.id, { bundle: b, items: [], isRoot: true })
-      }
-
-      if (refs.length > 0) {
-        for (const b of bundles) targetsByBundle.get(b.id).items = []
-
-        for (const ref of refs) {
-          const hit = resolveRef(ref, bundles, null)
-          if (hit.error) {
-            unresolvedSeeds.push({ ref, error: hit.error })
-            continue
-          }
-          const bData = targetsByBundle.get(hit.bundle.id)
-          if (hit.doc) {
-            bData.items.push(hit.doc)
-            bData.isRoot = false
-          } else if (hit.index) {
-            if (hit.index.dirAbs === '') {
-              // Bundle root
-              bData.items.push(...hit.bundle.docs)
-              for (const ix of hit.bundle.indexes) {
-                if (ix.dirAbs !== '') bData.items.push(ix)
-              }
-              bData.isRoot = true
-            } else {
-              // Subdirectory
-              const subDocs = hit.bundle.docs.filter(d => d.abs.startsWith(hit.index.dirAbs + '/'))
-              bData.items.push(...subDocs)
-              for (const ix of hit.bundle.indexes) {
-                if (ix.dirAbs !== '' && ix.dirAbs.startsWith(hit.index.dirAbs + '/')) bData.items.push(ix)
-              }
-              bData.isRoot = false
-            }
-          }
-        }
-      } else {
-        for (const b of bundles) {
-          const bData = targetsByBundle.get(b.id)
-          bData.items.push(...b.docs)
-          for (const ix of b.indexes) {
-            if (ix.dirAbs !== '') bData.items.push(ix)
-          }
-          bData.isRoot = true
-        }
-      }
-
-      const out = []
-
-      if (unresolvedSeeds.length > 0) {
-        const seedLines = unresolvedSeeds.map(s => `  ✗ ${s.error}`).join('\n')
-        out.push(section.create('knowledge-base:unresolved', {
-          type: 'markdown',
-          content: `Unresolved seed references:\n${seedLines}`,
-        }, { title: 'Unresolved seeds' }))
-      }
-
-      for (const [bId, data] of targetsByBundle.entries()) {
-        if (data.items.length === 0 && refs.length > 0) continue
-
-        const unreferenced = data.items.filter(item => !referenced.has(item.ref))
-
-        if (unreferenced.length === 0) {
-          out.push(section.create(bId, {
-            type: 'markdown',
-            content: `✓ All ${data.items.length} document(s) are referenced.`,
-          }, { title: data.bundle.title || bId }))
-        } else {
-          const rows = [
-            `! Found ${unreferenced.length} unreferenced item(s) across ${data.items.length} checked:\n`,
-            ...unreferenced.map(item => `  ! ${item.ref}`),
-          ]
-          out.push(section.create(bId, {
-            type: 'markdown',
-            content: rows.join('\n').trim(),
-          }, { title: data.bundle.title || bId }))
-        }
-      }
-
-      if (problems.length) {
-        out.push(section.create('knowledge-base:problems', {
-          type: 'markdown',
-          content: problemBlock(problems).trim(),
-        }, { title: 'Problems' }))
-      }
-
-      return out
+      const looked = scope('dead', args, bundles)
+      const referenced = await linkedRefs(bundles)
+      return [...await Promise.all(looked.map(({ bundle, asked }) => dead(bundle, asked, referenced))), ...unread(problems)]
     }
 
     default:

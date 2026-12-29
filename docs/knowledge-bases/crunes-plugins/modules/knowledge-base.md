@@ -38,9 +38,9 @@ A document with `knowledge_base_template: mustache` is filled in from `values.js
 
 `docs/` ships with the plugin and is read with `crunes docs`: what a knowledge base is for, recipes, and the layout, which each project copies. The copy of this one, with its additions, is [in the umbrella](knowledge-base:crunes/specs/knowledge-base.md). Because it is copied, the layout links to no other page; a test checks that.
 
-## Auditing links
+## Checks
 
-`knowledge-base broken` and `knowledge-base dead` check the reference graph — links pointing at documents that do not exist, and documents nothing points at.
+`knowledge-base broken` finds links pointing at documents that do not exist. `knowledge-base dead` finds documents nothing points at, a missing title or description, and index lines that differ from what the document says about itself. Findings are sections of the type `problems`, because crunes ends with exit code 1 for those.
 
 Extraction ignores fenced code blocks and inline backticks, so a path written as an example inside a snippet is not mistaken for a link. Without that, every document showing a sample path reported a broken reference to a file that was never meant to exist.
 
@@ -48,4 +48,4 @@ Extraction ignores fenced code blocks and inline backticks, so a path written as
 
 ## Boundary
 
-It reads markdown and reports on it. It does not enforce the [layout standard](knowledge-base:crunes/specs/knowledge-base.md) — it will read a bundle whose categories are invented and whose front matter is absent, and report nothing about it. Checking that an index bullet still matches its document's description is a separate concern, done by a rune in the umbrella repository.
+It reads markdown and reports on it. Of the [layout standard](knowledge-base:crunes/specs/knowledge-base.md) it checks only what a reader stumbles over: links, titles, descriptions and the lines of the indexes. It will read a bundle whose categories are invented, and report nothing about that.

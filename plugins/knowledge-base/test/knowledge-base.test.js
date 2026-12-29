@@ -92,8 +92,7 @@ describe('knowledge-base (E2E isolate)', () => {
       fs.writeFileSync(path.join(tmp, '.crunes/config.json'), JSON.stringify({ plugins: each(() => true) }))
       fs.writeFileSync(path.join(tmp, 'store/packages.json'), JSON.stringify({ format: '1', plugins: each(name => ({ version: '0', path: path.join(plugins, name) })), libraries: {} }))
 
-      assert.doesNotMatch(crunes('run', 'knowledge-base', 'broken', '--all'), /✗/)
-      assert.doesNotMatch(crunes('run', 'knowledge-base', 'dead', '--all'), /unreferenced/)
+      for (const check of ['broken', 'dead']) assert.match(crunes('run', 'knowledge-base', check, '--all'), /✓/)
       const pages = JSON.parse(crunes('docs', 'read', ...withPages.map(name => `${name}/*/*`), '--format', 'json'))
       const files = withPages.flatMap(name => fs.readdirSync(path.join(plugins, name, 'docs'), { recursive: true }).filter(f => f.endsWith('.md') && !f.endsWith('index.md')))
       assert.equal(pages.length, files.length)
@@ -144,12 +143,12 @@ describe('knowledge-base (E2E isolate)', () => {
       fs.mkdirSync(path.join(bundleDir, 'notes'), { recursive: true })
       fs.writeFileSync(
         path.join(bundleDir, 'index.md'),
-        '---\nokf_version: "0.2"\nknowledge_base: sample\nknowledge_base_version: "0.1"\n---\n# Sample Bundle\n\nTest bundle.\n\n## Categories\n\n* [notes](/notes/index.md)\n',
+        '---\nokf_version: "0.2"\nknowledge_base: sample\nknowledge_base_version: "0.1"\n---\n# Sample Bundle\n\nTest bundle.\n\n## Categories\n\n* [notes](/notes/index.md) - Short notes.\n',
         'utf8'
       )
       fs.writeFileSync(
         path.join(bundleDir, 'notes', 'index.md'),
-        '# Notes\n\n* [first](/notes/first.md "First") - First note.\n',
+        '# Notes\n\nShort notes.\n\n* [first](/notes/first.md "First") - A sample note\n',
         'utf8'
       )
       fs.writeFileSync(
@@ -178,12 +177,34 @@ describe('knowledge-base (E2E isolate)', () => {
       const brokenOut = runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'broken', '--all'])
       assert.match(brokenOut, /All links valid/)
 
-      const partial = runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'broken', '--all', '--limit', '1'])
-      assert.doesNotMatch(partial, /All links valid/)
-      assert.match(partial, /Stopped after 1 document\(s\) \(--limit\)/)
-
       const deadOut = runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'dead', '--all'])
       assert.match(deadOut, /All 2 document\(s\) are referenced/)
+
+      const fails = (...args) => { try { runCrunes(tmp, ['-p', 'run', 'knowledge-base', ...args]) } catch (e) { return e.stdout + e.stderr } assert.fail(`${args.join(' ')} found nothing`) }
+      const put = (file, text) => fs.writeFileSync(path.join(bundleDir, file), text, 'utf8')
+      const found = runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'search', 'sample', 'BODY', 'test'])
+      assert.match(found, /1 found[\s\S]*\*\*First Note\*\* - A sample note[\s\S]*sample\/notes\/first\.md[\s\S]*#test/)
+      assert.match(runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'search', '--all', 'body', 'moon']), /Nothing holds all of: body, moon/)
+      assert.match(fails('search', 'moon', 'x'), /No knowledge base "moon"\. Known: sample/)
+      assert.match(fails('search', 'sample'), /Say where and what/)
+      for (const check of ['broken', 'dead']) assert.match(fails(check), /or --all/)
+
+      put('README.md', 'For people.\n')
+      put('notes/index.md', '# Notes\n\nOther notes.\n\n* [first](/notes/first.md) - Something else.\n\nSee [the top](/index.md).\n')
+      put('notes/lost.md', '---\ntype: note\n---\nSee [gone](/notes/gone.md) and [far](knowledge-base:elsewhere/x.md).\n')
+      const broken = fails('broken', 'sample')
+      assert.match(broken, /sample\/notes\/lost\.md: \/notes\/gone\.md[\s\S]*elsewhere[\s\S]*1 error, 1 warning/)
+      const dead = fails('dead', '--all')
+      for (const says of [/README\.md: unreferenced/, /lost\.md: unreferenced/, /lost\.md: no title/, /lost\.md: no description/, /first\.md: its line in sample\/notes\/index\.md says something else\. Now:\s+\* \[first\]\(\/notes\/first\.md\) - A sample note/, /sample\/notes: its line in sample\/index\.md says something else\. Now:\s+\* \[notes\]\(\/notes\/index\.md\) - Other notes\./]) assert.match(dead, says)
+      assert.doesNotMatch(dead, /README\.md: no/)
+      put('notes/odd.md', '---\ntitle: Time: 9:30\ndescription: x\n---\n')
+      const odd = fails('dead', 'sample/notes/odd')
+      assert.ok(/odd\.md: front matter that cannot be read/.test(odd) && !/no title/.test(odd), odd)
+      const one = fails('dead', 'sample/notes/first')
+      assert.ok(/1 error/.test(one) && !/lost/.test(one), one)
+      put('notes/lost.md', '---\ntype: note\n---\nSee [far](knowledge-base:elsewhere/x.md).\n')
+      assert.match(runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'broken', 'sample/notes']), /1 warning/)
+      assert.equal(runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'list']).match(/first/g), null)
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true })
     }

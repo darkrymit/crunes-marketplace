@@ -1,6 +1,6 @@
 # Crunes Plugin: knowledge-base
 
-Query knowledge bundles: `list` shows what bundles exist and how they are laid out, `read` returns document text, `broken` audits link health, and `dead` discovers unreferenced (orphaned) files. Bundles are discovered from document frontmatter rather than from configuration, so adding a bundle to a project is a matter of writing an `index.md`, not editing config. A bundle is a knowledge base; the word is that of the format underneath, OKF.
+Query knowledge bundles: `list` shows what bundles exist and how they are laid out, `read` returns document text, `search` finds documents by their words, `broken` finds links that lead nowhere, and `dead` finds documents nobody links to and indexes that no longer fit. Bundles are discovered from document frontmatter rather than from configuration, so adding a bundle to a project is a matter of writing an `index.md`, not editing config. A bundle is a knowledge base; the word is that of the format underneath, OKF.
 
 ## Install
 
@@ -29,7 +29,7 @@ knowledge_base_version: "0.1"
 The prose before the first ## heading becomes the bundle's summary.
 ```
 
-The plugin extends OKF v0.2 (`github.com/GoogleCloudPlatform/open-knowledge-format`). `knowledge_base`, `knowledge_base_version` (the version of the layout) and `knowledge_base_template` are its own fields; `okf_version`, `type`, `title`, `description`, `tags`, `resource`, `status` and `verified` are OKF's. The OKF fields are read where present and used to enrich output — `resource` names the source file a document is about, `status` and the trust tier derived from `verified` say how far to rely on it — but **none of them is required**. A document whose frontmatter is missing or does not parse stays listable and readable; it is simply reported as `(untyped)`.
+The plugin extends OKF v0.2 (`github.com/GoogleCloudPlatform/open-knowledge-format`). `knowledge_base`, `knowledge_base_version` (the version of the layout) and `knowledge_base_template` are its own fields; `okf_version`, `type`, `title`, `description`, `tags`, `resource`, `status` and `verified` are OKF's. The OKF fields are read where present and used to enrich output — `resource` names the source file a document is about, `status` and the trust tier derived from `verified` say how far to rely on it — but **none of them is required to list or read a document**; `dead` asks for a title and a description, as the layout does. A document whose frontmatter is missing or does not parse stays listable and readable; it is simply reported as `(untyped)`.
 
 Only `knowledge_base` gates discovery. A bundle marked with `okf_version` alone will not be found.
 
@@ -73,37 +73,27 @@ A bundle-absolute ref that matches more than one bundle is reported with the ful
 
 A document with `knowledge_base_template: mustache` in its frontmatter is filled in from `values.json` at the root of its bundle. When a value is missing it is shown as written, with the reason above it. See `crunes docs read knowledge-base/recipes/values`.
 
-### `knowledge-base broken [refs...] [options]`
+### `knowledge-base search <name> <words...>`
 
-Audits document links for broken or unresolvable references.
-
-```bash
-crunes -p run knowledge-base broken --all
-crunes -p run knowledge-base broken core
-crunes -p run knowledge-base broken core/specs/lead
-crunes -p run knowledge-base broken -r core/specs/lead
-```
-
-- **`[refs...]`**: Specific document, directory, or bundle references to check from. When omitted, `--all` must be supplied to check all documents across bundles.
-- **`--all`**: Check all documents across all bundles.
-- **`-r, --recursive`**: Recursively crawls outbound document links until all reachable documents are verified (cycle-safe).
-- **`-d, --depth <n>`**: Maximum link hop depth from seed references (default: 1 when refs are given, 0 when verifying with `--all`).
-- **`-l, --limit <n>`**: Maximum number of documents visited during crawl (default: 500). When it stops the check early, the output says so.
-- **`--brief`**: Output only summary and broken links.
-
-### `knowledge-base dead [refs...] [--all]`
-
-Finds unreferenced (orphaned) documents or directories that have no incoming links.
+Lists the documents that hold all the words, in their text, title, description or tags. `search --all <words...>` looks into every bundle.
 
 ```bash
-crunes -p run knowledge-base dead --all
-crunes -p run knowledge-base dead core
-crunes -p run knowledge-base dead core/specs
+crunes -p run knowledge-base search core late parcels
 ```
 
-- **`[refs...]`**: Specific bundle or directory to check within. When omitted, `--all` must be supplied to check all bundles.
-- **`--all`**: Audit all bundles.
-- **Reporting**: Unreferenced files and directories are reported as warnings (`!`), reserving `✗` for broken links in `knowledge-base broken`.
+### `knowledge-base broken <refs...>`
+
+Finds links that lead nowhere, in documents and indexes. A ref is a document, a folder with everything below it, or a bundle; `--all` looks at every bundle. A link into a bundle that this project does not have is a warning, because nobody can decide it here.
+
+### `knowledge-base dead <refs...>`
+
+Finds what a reader would miss, or be told wrongly. It takes the same refs and `--all`:
+
+- a document or folder that no index and no document links to
+- a document without a title or a description, or with front matter that is no proper YAML; `README.md` and `AGENTS.md` at the root of a bundle need none
+- a line in an index that says something else than the description of its document, or than the first paragraph of the index of its folder, with the line to paste
+
+`broken` and `dead` end with exit code 1 when they find something, or when a root could not be searched. Warnings alone do not. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
 
 ## Configuring roots
 

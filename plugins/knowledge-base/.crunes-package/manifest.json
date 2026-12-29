@@ -4,7 +4,7 @@
   "runes": {
     "knowledge-base": {
       "name": "Knowledge base",
-      "description": "Query knowledge bundles: what exists, what is in them, and their text",
+      "description": "Query knowledge bundles: what exists, what is in them and their text, and check their links and indexes",
       "vars": {
         "roots": [
           "docs/knowledge-bases"
