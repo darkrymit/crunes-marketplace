@@ -9,6 +9,13 @@
         "roots": [
           "**/notepads"
         ],
+        "sources": [
+          ".",
+          "~/Desktop",
+          "~/Downloads",
+          "~/AppData/Local/Temp",
+          "/tmp"
+        ],
         "hooks": []
       },
       "run": {
@@ -18,6 +25,8 @@
             "fs.glob:${vars:roots}/**",
             "fs.read:${vars:roots}/**",
             "fs.write:${vars:roots}/**",
+            "fs.read:${vars:sources}/**",
+            "fs.glob:${vars:sources}/**::**",
             "rune.run:${vars:hooks}"
           ],
           "deny": []

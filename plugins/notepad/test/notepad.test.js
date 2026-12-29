@@ -26,8 +26,8 @@ describe('the plugin stands on its own', () => {
       assert.doesNotMatch(code, /\b(?:shell|sqlite|http|fetch)\b/, f)
       for (const [, from] of code.matchAll(/^import .* from '([^']+)'/gm)) assert.ok(from === '@utils' || /^\.\/[a-z]+\.js$/.test(from), `${f} imports ${from}`)
     }
-    assert.deepEqual(shipped.vars, { roots: ['**/notepads'], hooks: [] })
-    assert.deepEqual(shipped.run.permissions.allow, ['fs.glob:${vars:roots}/**', 'fs.read:${vars:roots}/**', 'fs.write:${vars:roots}/**', 'rune.run:${vars:hooks}'])
+    assert.deepEqual(shipped.vars, { roots: ['**/notepads'], sources: ['.', '~/Desktop', '~/Downloads', '~/AppData/Local/Temp', '/tmp'], hooks: [] })
+    assert.deepEqual(shipped.run.permissions.allow, ['fs.glob:${vars:roots}/**', 'fs.read:${vars:roots}/**', 'fs.write:${vars:roots}/**', 'fs.read:${vars:sources}/**', 'fs.glob:${vars:sources}/**::**', 'rune.run:${vars:hooks}'])
   })
 
   it('shows in its layout the very files it writes', () => {

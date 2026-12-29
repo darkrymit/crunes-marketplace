@@ -29,7 +29,7 @@ The thought in the words it was said in, then what one needs to know to understa
 END
 \`\`\`
 
-It prints the new folder. Files that matter go in there: \`references/\` for what is read, \`assets/\` for pictures and data, each with a line in its \`index.md\`. A sticky names nothing outside its folder except web addresses.
+It prints the new folder. Files that matter go in with it, as often as needed: \`--asset <file>\` for pictures and data, \`--reference <file>\` for what is read. \`--asset "icons/moon.svg=<file>: the new moon"\` gives a file another name and says what it is. \`crunes run notepad add <name>/<sticky> --asset <file>\` adds one later. Every file has a line in the sticky's \`index.md\`; a folder needs only one. A sticky names nothing outside its folder except web addresses.
 
 Without crunes, copy the shape of another sticky: a folder \`stickies/<YYYY-MM-DD-HHMM>-<a few words>\` with \`STICKY.md\` and an \`index.md\` of its files, and its line on top of \`stickies/index.md\`. Take the time from \`date\`.
 

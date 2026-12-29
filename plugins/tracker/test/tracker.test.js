@@ -35,8 +35,8 @@ describe('the plugin stands on its own', () => {
       assert.doesNotMatch(code, /\b(?:shell|sqlite|http|fetch)\b/, f)
       for (const [, from] of code.matchAll(/^import .* from '([^']+)'/gm)) assert.ok(from === '@utils' || /^\.\/[a-z]+\.js$/.test(from), `${f} imports ${from}`)
     }
-    assert.deepEqual(shipped.vars, { roots: ['**/trackers'], hooks: [] })
-    assert.deepEqual(shipped.run.permissions.allow, ['fs.glob:${vars:roots}/**', 'fs.read:${vars:roots}/**', 'fs.write:${vars:roots}/**', 'rune.run:${vars:hooks}'])
+    assert.deepEqual(shipped.vars, { roots: ['**/trackers'], sources: ['.', '~/Desktop', '~/Downloads', '~/AppData/Local/Temp', '/tmp'], hooks: [] })
+    assert.deepEqual(shipped.run.permissions.allow, ['fs.glob:${vars:roots}/**', 'fs.read:${vars:roots}/**', 'fs.write:${vars:roots}/**', 'fs.read:${vars:sources}/**', 'fs.glob:${vars:sources}/**::**', 'rune.run:${vars:hooks}'])
   })
 
   it('shows in its layout the very files it writes', () => {
@@ -95,7 +95,7 @@ describe('tracker rune, with the permissions the plugin ships', () => {
     assert.match(read, /## shop \(3\)[\s\S]*Waiting \(1\)[\s\S]*Colours: at night[\s\S]*Open \(2\)[\s\S]*First[\s\S]*First/)
     assert.doesNotMatch(read, /Which one|Active \(0\)/)
     assert.match(t('read', 'colours').text, /no permission[\s\S]*## Tried/)
-    assert.match(say('See `assets/a.png`.', 'new', 'With a file', '--description', 'x').text, /Put them in[\s\S]*assets\/a\.png/)
+    assert.match(say('See `assets/a.png`.', 'new', 'With a file', '--description', 'x').text, /Bring them in with add[\s\S]*assets\/a\.png/)
     assert.equal(t('archive', 'with-a-file', '--dropped').failed, false)
   })
 
@@ -156,6 +156,51 @@ describe('tracker rune, with the permissions the plugin ships', () => {
     assert.match(t('search', '--all', 'dark', 'icons').text, /2 found/)
     assert.match(t('dead', 'app/dark').text, /Everything can be found: 1 task\./)
     assert.match(t('dead', 'app').text, /-old: no line/)
+    fs.rmSync(at('trackers'), { recursive: true }); fs.cpSync(kept, at('trackers'), { recursive: true }); fs.rmSync(kept, { recursive: true })
+  })
+
+  it('brings files along and adds more later, and never overwrites one', () => {
+    const kept = fs.mkdtempSync(path.join(os.tmpdir(), 'tracker-kept-'))
+    fs.cpSync(at('trackers'), kept, { recursive: true })
+    const home = path.join(cwd, 'home')
+    const run = (input, ...args) => { const r = spawnSync(process.execPath, [cli, '-p', 'run', 'tracker', ...args], { cwd, encoding: 'utf8', input, env: { ...process.env, HOME: home, USERPROFILE: home } }); return { failed: r.status !== 0, text: r.stdout + r.stderr } }
+    const png = Buffer.from([0x89, 0x50, 0, 0xff, 0x0a])
+    for (const f of ['home/Downloads/x (1).png', 'home/Downloads/icons/sun.svg', 'home/Downloads/icons/old/moon.svg', 'home/Desktop/moon-final.svg', 'home/.ssh/id', 'home/private.txt', 'log.txt', '.env']) { fs.mkdirSync(path.dirname(at(f)), { recursive: true }); fs.writeFileSync(at(f), png) }
+
+    const made = run('See assets/icons/ and references/log.txt.', 'new', 'Has files', '--description', 'x', '--asset', 'icons/=~/Downloads/icons: As they are today', '--asset', '~/Downloads/x (1).png', '--reference', 'log.txt: What it said')
+    assert.equal(made.failed, false, made.text)
+    assert.doesNotMatch(made.text, /Bring them in/)
+    const dir = `trackers/shop/tasks/${id(made)}`
+    assert.equal(text(`${dir}/index.md`), '# Files\n\n* [TASK.md](TASK.md) - What it is and where it stands.\n* [icons](assets/icons/) - As they are today\n* [x (1).png](assets/x%20%281%29.png)\n* [log.txt](references/log.txt) - What it said\n')
+    assert.deepEqual(fs.readFileSync(at(`${dir}/assets/x (1).png`)), png)
+    assert.ok(fs.existsSync(at(`${dir}/assets/icons/old/moon.svg`)))
+
+    const more = run('', 'add', 'shop/has-files', '--asset', 'icons/=~/Desktop/moon-final.svg', '--asset', 'icons/new.svg=~/Desktop/moon-final.svg: The new one')
+    assert.equal(more.failed, false, more.text)
+    assert.ok(fs.existsSync(at(`${dir}/assets/icons/moon-final.svg`)))
+    assert.match(text(`${dir}/index.md`), /said\n\* \[icons\/new\.svg\]\(assets\/icons\/new\.svg\) - The new one\n$/)
+    assert.deepEqual([t('broken', 'shop/has-files'), t('dead', 'shop/has-files')].map(r => r.failed), [false, false], t('dead', 'shop/has-files').text)
+
+    const tried = run('', 'add', 'shop/has-files', '--asset', 'tried/=: What we tried', '--asset', 'tried/=log.txt')
+    assert.equal(tried.failed, false, tried.text)
+    assert.equal(run('', 'add', 'shop/has-files', '--reference', 'mail/=: What they wrote').failed, false)
+    assert.ok(fs.statSync(at(`${dir}/references/mail`)).isDirectory())
+    assert.deepEqual([t('broken', 'shop/has-files'), t('dead', 'shop/has-files')].map(r => r.failed), [false, false])
+    assert.equal(run('', 'add', 'shop/has-files', '--reference', 'mail/=log.txt').failed, false)
+    assert.match(text(`${dir}/index.md`), /The new one\n\* \[tried\]\(assets\/tried\/\) - What we tried\n\* \[mail\]\(references\/mail\/\) - What they wrote\n$/)
+
+    const before = all()
+    const wrong = [
+      [['--asset', 'more/='], /needs a description/], [['--asset', 'tried/=: Again'], /has a line in index\.md already/], [['--asset', 'icons/sun.svg/=: x'], /is there already/], [['--asset', 'n/=: x', '--asset', 'n=log.txt'], /assets\/n is there already/],
+      [['--asset', 'icons/sun.svg=log.txt'], /sun\.svg is there already/], [['--asset', 'icons=log.txt'], /is there already/], [['--asset', 'a.txt=log.txt', '--asset', 'A.txt=log.txt'], /A\.txt is there already/],
+      [['--asset', 'icons/=home/Downloads/icons: Again'], /is there already/], [['--asset', '../x.txt=log.txt'], /a name inside the folder/], [['--asset', 'nothing.txt'], /nothing\.txt: is not there/],
+      [['--asset', '~/private.txt'], /none of the folders[\s\S]*~\/Desktop/], [['--asset', '~/Downloads/../private.txt'], /none of the folders/], [['--asset', '~/.ssh/id'], /hidden files/], [['--asset', '.env'], /hidden files/], [[], /a file: --asset/],
+    ]
+    for (const [args, says] of wrong) { const r = run('', 'add', 'shop/has-files', ...args); assert.ok(r.failed && says.test(r.text), args.join(' ') + r.text) }
+    assert.match(run('', 'add', 'shop', '--asset', 'log.txt').text, /is a whole tracker/)
+    const none = run('x', 'new', 'Not made', '--description', 'x', '--asset', 'log.txt', '--asset', 'nothing.txt')
+    assert.ok(none.failed && /Still needed:[\s\S]*nothing\.txt: is not there/.test(none.text), none.text)
+    assert.deepEqual(all(), before)
     fs.rmSync(at('trackers'), { recursive: true }); fs.cpSync(kept, at('trackers'), { recursive: true }); fs.rmSync(kept, { recursive: true })
   })
 

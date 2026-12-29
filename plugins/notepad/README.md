@@ -39,7 +39,8 @@ The text comes on standard input. With `<<'END'` quotes, backticks and `$` need 
 | Command | Does |
 |---|---|
 | `init <name>` | makes a notepad with its index, README and AGENTS, in the folder where the others are or in `notepads/`; `--at` names another |
-| `new [title]` | makes a sticky in one step: the folder with the time, `STICKY.md`, `index.md` and the line in `stickies/index.md`. `--description`, `--tags a,b`, `--status open\|active\|waiting`, and `--in <notepad>` when there are several. Lists everything that is missing and then writes nothing |
+| `new [title]` | makes a sticky in one step: the folder with the time, `STICKY.md`, `index.md` and the line in `stickies/index.md`. `--description`, `--tags a,b`, `--status open\|active\|waiting`, and `--in <notepad>` when there are several. `--asset` and `--reference` bring files along. Lists everything that is missing and then writes nothing |
+| `add <address>` | puts files into a sticky that is there already, with `--asset` and `--reference`, and lists them in its `index.md` |
 | `archive <sticky>` | moves it to `stickies-archive/` as `done`, or with `--dropped` as `dropped`; a text on standard input is added at its end |
 | `restore <sticky>` | takes it out again as `open` |
 | `list` | every notepad with what its index says about it and how many stickies are open |
@@ -49,6 +50,14 @@ The text comes on standard input. With `<<'END'` quotes, backticks and `$` need 
 | `dead <address...>` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing index.md; a missing README.md or AGENTS.md on the levels above the sticky; a status that does not fit the folder; `--all` for every notepad |
 
 An address is `<notepad>` or `<notepad>/<sticky>`, where `<sticky>` is the folder name or a part of it. It stays the same when the sticky is archived. Without `<notepad>/` it works as long as only one fits, and a path, such as a search prints it, works too. When two notepads share a name, use the folder. There is no command for editing: change the files, and `dead` says when a line no longer fits. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
+
+`--asset` and `--reference` can be given several times, each as `[<new path>=]<file>[: <description>]`:
+
+```bash
+crunes run notepad add shop/late-parcels --asset "icons/=~/Downloads/icons: The icons as they are today" --asset "icons/moon.svg=~/Desktop/moon-final.svg"
+```
+
+A folder comes in whole, up to 200 files. It has one line in `index.md`, and a file in it gets a line of its own only with a description. `icons/=: The icons we tried` makes the folder and its line without any file, to be filled later; git keeps an empty folder only once a file is in it. Nothing is overwritten: a name that is taken is an error, and then no file is copied. Hidden files are not taken.
 
 `broken` looks at links, at `references/…` and `assets/…`, and at paths in backticks that start with `../`, `~/` or a drive letter. Any other path, such as `src/report.js`, counts as part of the thought. Code blocks are left out.
 
@@ -67,6 +76,8 @@ Every folder called `notepads` is found, however deep it lies below the one you 
 ```
 
 This list replaces the default one, so repeat what should stay, or write `roots+` to add to it. The permissions follow it. A project that lists its own `allow` replaces those, and then needs `fs.glob:<root>/**`, `fs.read:<root>/**` and `fs.write:<root>/**` for each root.
+
+Files are taken from the project, the desktop, the downloads and the temporary folder. `sources` in the same place names other folders.
 
 ## Hooks
 
@@ -93,4 +104,4 @@ Each gets one JSON object on its standard input and leaves alone what it does no
 
 ## Permissions
 
-`fs.glob`, `fs.read` and `fs.write` for the folders in `roots`, and `rune.run` for the runes in `hooks`.
+`fs.glob`, `fs.read` and `fs.write` for the folders in `roots`, `fs.glob` and `fs.read` for those in `sources`, and `rune.run` for the runes in `hooks`.

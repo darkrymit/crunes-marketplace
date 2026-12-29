@@ -56,7 +56,7 @@ export const newestFirst = (a, b) => b.id.localeCompare(a.id)
 const withoutBlocks = text => String(text).replace(/^(```|~~~)[\s\S]*?^\1[^\n]*$/gm, '')
 
 /** Where a path leads, seen from a folder: a path inside it, or null when it leads out. */
-function inside(raw) {
+export function inside(raw) {
   const p = raw.replace(/\\/g, '/')
   if (/^(?:\/|~|[a-z]:|file:)/i.test(p)) return null
   const parts = []
@@ -169,6 +169,21 @@ export function folderName(now, title, fallback) {
   let short = ''
   for (const w of words.slice(0, 6)) { if (short && short.length + w.length >= 40) break; short += (short ? '-' : '') + w.slice(0, 40) }
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}-${short || fallback}`
+}
+
+/** `[<new path>=]<file>[: <description>]`, or `<folder>/=: <description>` without a file. A colon with a space after it cannot stand in a Windows path. */
+export function fileSpec(text) {
+  const raw = String(text).trim().replace(/\\/g, '/')
+  const colon = raw.search(/:\s/)
+  const path = colon < 0 ? raw : raw.slice(0, colon)
+  const at = path.indexOf('=')
+  return { to: path.slice(0, Math.max(0, at)).trim(), from: path.slice(at + 1).trim(), description: colon < 0 ? '' : oneLine(String(text).trim().slice(colon + 1)) }
+}
+
+/** The line of a file or folder in the index of its item. */
+export const fileLine = (path, isFolder, description) => {
+  const link = path.replace(/[%#\s()<>]/g, c => `%${c.charCodeAt(0).toString(16).padStart(2, '0')}`)
+  return `* [${path.split('/').slice(1).join('/')}](${link}${isFolder ? '/' : ''})${description ? ` - ${description}` : ''}`
 }
 
 /** A value as YAML reads it back unchanged. */

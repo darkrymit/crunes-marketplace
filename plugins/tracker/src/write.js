@@ -1,8 +1,11 @@
-import { fs, md, rune, stdin, vars } from '@utils'
-import { addLine, folderName, header, itemLine, leadsTo, removeLine, withStatus, STATUSES, cleanTag, brokenNames } from './items.js'
+import { fs, md, os, rune, stdin, vars } from '@utils'
+import { addLine, fileLine, fileSpec, folderName, header, inside, itemLine, leadsTo, removeLine, withStatus, STATUSES, cleanTag, brokenNames } from './items.js'
 
 const heading = status => status[0].toUpperCase() + status.slice(1)
 const oneLine = value => String(value ?? '').replace(/\s+/g, ' ').trim()
+
+// Shortcut: a folder is taken as a whole; when somebody needs more than this in one item, make it a setting.
+const MAX_FILES = 200
 
 /** What a hook has to say: the text of its sections, else what it printed. */
 const said = r => ((r.sections ?? []).map(s => s?.data?.content).filter(c => typeof c === 'string').join('\n').trim() || (r.ok ? r.stdout.trim() : ''))
@@ -32,7 +35,7 @@ async function report(event, about) {
  * The commands that write, for one kind of folder. `kind` is what `commands` takes, with `templates`: the
  * files that the place, a named folder and an item begin with. `reader` is what `commands` gives.
  */
-export function writing(kind, { find, chosen, pick }) {
+export function writing(kind, { find, chosen, pick, resolved }) {
   const { key, main, items: open, one, groups, templates } = kind
   const archive = `${open}-archive`
   const plugin = rune.key
@@ -76,6 +79,76 @@ export function writing(kind, { find, chosen, pick }) {
     return done([`Made the ${key} ${name}: ${dir}/`], heard)
   }
 
+  /** A file or folder somebody named: its path as crunes takes it, and what it is. */
+  async function source(file) {
+    if (!file) throw new Error('names no file')
+    let path = file.length > 1 ? file.replace(/\/+$/, '') : file
+    if (os.platform === 'win32') path = path.replace(/^\/([a-z])(?=\/)/i, (_, drive) => `${drive}:`).replace(/^[a-z]:/, drive => drive.toUpperCase())
+      .replace(/^[A-Z]:\/Users\/[^/]+~\d\//i, '~/') // TEMP often holds the short name of the home folder, which no permission is written with
+      .replace(/^\/tmp(?=\/)/, '~/AppData/Local/Temp') // what Git Bash calls it
+    if (/(?:^|\/)\.[^./]/.test(path)) throw new Error('hidden files are not taken, because they often hold secrets')
+    try { return { path, isFolder: (await fs.stat(path)).isDirectory } } catch (e) {
+      throw new Error(/not permitted/.test(e?.message) ? `lies in none of the folders files are taken from: ${[].concat(vars.read('sources') ?? []).join(', ')}` : 'is not there')
+    }
+  }
+
+  /** What --asset and --reference bring in: the copies and empty folders to make and the index with their lines, or all that is wrong with them. */
+  async function bring(parsed, have, list) {
+    const taken = [...have]
+    const copies = []
+    const folders = []
+    const added = []
+    const wrong = []
+    for (const [option, folder] of [['asset', 'assets'], ['reference', 'references']]) for (const text of [].concat(parsed[option] ?? [])) {
+      try {
+        const spec = fileSpec(text)
+        const isEmpty = !spec.from && spec.to.endsWith('/')
+        if (isEmpty && !spec.description) throw new Error('an empty folder needs a description: <folder>/=: <description>')
+        const from = isEmpty ? { path: '', isFolder: true } : await source(spec.from)
+        const into = inside(spec.to && (from.isFolder || !spec.to.endsWith('/')) ? spec.to : `${spec.to}${from.path.split('/').pop()}`)
+        if (!into || /[<>:"|?*]/.test(into)) throw new Error('needs a name inside the folder: <new path>=<file>')
+        const path = `${folder}/${into}`
+        const files = isEmpty ? [] : from.isFolder ? await fs.glob('**', { cwd: from.path }) : ['']
+        if (!files.length && !isEmpty) throw new Error('is an empty folder')
+        if (files.length > MAX_FILES) throw new Error(`is a folder with ${files.length} files, more than ${MAX_FILES}`)
+        const pairs = files.map(f => (f ? { from: `${from.path}/${f}`, to: `${path}/${f}` } : { from: from.path, to: path }))
+        const same = (a, b) => `${a}/`.toLowerCase().startsWith(`${b}/`.toLowerCase())
+        const clash = isEmpty ? taken.some(t => same(path, t)) && path : pairs.find(({ to }) => taken.some(t => same(t, to) || same(to, t)) || folders.some(f => same(f, to)))?.to
+        if (clash) throw new Error(`${clash} is there already`)
+        if (spec.description && (added.some(a => a.path === path && a.description) || list.includes(`](${fileLine(path, from.isFolder, '').split('](')[1]}`))) throw new Error(`${path} has a line in index.md already; change it there`)
+        taken.push(...pairs.map(c => c.to))
+        copies.push(...pairs)
+        if (isEmpty) folders.push(path)
+        added.push({ path, isFolder: from.isFolder, description: spec.description })
+      } catch (e) { wrong.push(`${text}: ${e.message}`) }
+    }
+    // Folders first: a file in a folder that has a line needs none of its own.
+    for (const a of [...added.filter(a => a.isFolder), ...added.filter(a => !a.isFolder)]) {
+      if (a.description || !leadsTo(list, a.path)) list = addLine(list, fileLine(a.path, a.isFolder, a.description))
+    }
+    return { copies, folders, list, wrong }
+  }
+
+  /** Files for an item that is there already. */
+  async function add(parsed) {
+    const { all, problems } = await find()
+    const [{ s }] = resolved(all, parsed.address, problems)
+    if (!s) throw new Error(`${parsed.address} is a whole ${key}. Name one ${one}: ${parsed.address}/<${one}>`)
+    const { copies, folders: empty, list, wrong } = await bring(parsed, s.files, s.list || templates.item['index.md'])
+    if (!copies.length && !empty.length && !wrong.length) wrong.push('a file: --asset <file> or --reference <file>')
+    if (wrong.length) throw new Error(`Nothing was added:\n${wrong.map(w => `- ${w}`).join('\n')}`)
+    const made = []
+    try {
+      for (const c of copies) { await fs.copy(c.from, `${s.dir}/${c.to}`); made.push(c.to) }
+      for (const f of empty) await fs.mkdir(`${s.dir}/${f}`)
+      await fs.write(`${s.dir}/index.md`, list)
+    } catch (e) {
+      for (const f of made) await fs.remove(`${s.dir}/${f}`)
+      throw new Error(`Nothing was added: ${e.message}`)
+    }
+    return [`${s.dir}/`, ...empty.map(f => `- ${f}/`), ...made.map(f => `- ${f}`)].join('\n')
+  }
+
   /** All of an item in one step, or a list of everything that is missing and nothing written. */
   async function create(parsed) {
     const s = {
@@ -83,11 +156,13 @@ export function writing(kind, { find, chosen, pick }) {
       tags: [].concat(parsed.tags ?? []).flatMap(t => String(t).split(',')).map(cleanTag).filter(Boolean),
       body: ((await stdin.read()) ?? '').replace(/\r\n/g, '\n').trim(),
     }
+    const { copies, folders: empty, list, wrong } = await bring(parsed, [main, 'index.md'], templates.item['index.md'])
     const missing = [
       ...(s.title ? [] : ['a title']),
       ...(s.description ? [] : ['--description, one sentence']),
       ...(s.body ? [] : ['the text, on standard input: … <<\'END\'']),
       ...(STATUSES.open.includes(s.status) ? [] : [`a --status out of ${STATUSES.open.join(', ')}; "${s.status}" is none`]),
+      ...wrong,
     ]
     if (missing.length) throw new Error(`Nothing was written. Still needed:\n${missing.map(m => `- ${m}`).join('\n')}`)
     const b = await target(parsed.in)
@@ -98,16 +173,23 @@ export function writing(kind, { find, chosen, pick }) {
     const heard = await tell(...about('before_create', b, s, dir))
     const file = `${b.dir}/${open}/index.md`
     const before = await readIndex(file, heading(open))
-    await fs.write(`${dir}/${main}`, `${header(s)}${s.body}\n`)
-    for (const [name, text] of Object.entries(templates.item)) await fs.write(`${dir}/${name}`, text)
+    try {
+      await fs.write(`${dir}/${main}`, `${header(s)}${s.body}\n`)
+      for (const c of copies) await fs.copy(c.from, `${dir}/${c.to}`)
+      for (const f of empty) await fs.mkdir(`${dir}/${f}`)
+      await fs.write(`${dir}/index.md`, list)
+    } catch (e) {
+      await fs.remove(dir, { recursive: true })
+      throw new Error(`Nothing was written: ${e.message}`)
+    }
     await fs.write(file, addLine(before, itemLine(s, main), groups ? heading(s.status) : null, !groups))
     try { heard.push(...await tell(...about('after_create', b, s, dir))) } catch (e) {
       await fs.remove(dir, { recursive: true })
       await fs.write(file, before)
       throw new Error(`${e.message}\nNothing was kept.`)
     }
-    const beside = brokenNames(s.body, [main, 'index.md'])
-    return done([`${dir}/`, ...(beside.length ? [`The text names files. Put them in and give each a line in index.md:\n${beside.map(f => `- ${f}`).join('\n')}`] : [])], heard)
+    const beside = brokenNames(s.body, [main, 'index.md', ...copies.map(c => c.to)])
+    return done([`${dir}/`, ...(beside.length ? [`The text names files. Bring them in with add:\n${beside.map(f => `- ${f}`).join('\n')}`] : [])], heard)
   }
 
   const folders = file => { const p = file.split('/'); return p[0] === open || p[0] === archive ? [p[1]] : [] }
@@ -138,5 +220,5 @@ export function writing(kind, { find, chosen, pick }) {
     return done([`${md.code(next.status)}: ${dir}/`], heard)
   }
 
-  return { init, new: create, archive: p => move(p, true), restore: p => move(p, false) }
+  return { init, new: create, add, archive: p => move(p, true), restore: p => move(p, false) }
 }

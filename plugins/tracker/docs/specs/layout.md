@@ -93,7 +93,7 @@ The text is plain Markdown without a heading at the top, because the title is on
 
 The folder is named once, after the time and a few words of the title. The time comes from the clock (`date`), because AIs guess it wrong. `new` takes care of both. The name is the task's id: it stays when the title or the status changes, so that links to it keep working.
 
-A task names only files in its own folder, web addresses, and the code it is about. Every file has a line in the task's `index.md`.
+A task names only files in its own folder, web addresses, and the code it is about. Every file has a line in the task's `index.md`. A folder needs only one line, `* [icons](assets/icons/) - The icons as they are today.`, and the files in it none.
 
 ## Changing and closing
 
@@ -150,7 +150,7 @@ What one has to know to do it, with the words it was asked for in.
 END
 ```
 
-It prints the new folder. Files that matter go in there: `references/` for what is read, `assets/` for pictures and data, each with a line in its `index.md`. A task names nothing outside its folder except web addresses and the code it is about.
+It prints the new folder. Files that matter go in with it, as often as needed: `--asset <file>` for pictures and data, `--reference <file>` for what is read. `--asset "icons/moon.svg=<file>: the new moon"` gives a file another name and says what it is. `crunes run tracker add <tracker>/<task> --asset <file>` adds one later. Every file has a line in the task's `index.md`; a folder needs only one. A task names nothing outside its folder except web addresses and the code it is about.
 
 Without crunes, copy the shape of another task: a folder `tasks/<YYYY-MM-DD-HHMM>-<a few words>` with `TASK.md` and an `index.md` of its files, and its line in `tasks/index.md`. Take the time from `date`.
 

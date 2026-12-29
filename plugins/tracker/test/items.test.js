@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { frontMatter, parseItem, nameIn, itemLine, namedFiles, brokenNames, brokenLines, itemFaults, listedItems, listFaults, matches, pick, statusFaults, folderName, header, withStatus, addLine, removeLine } from '../src/items.js'
+import { fileSpec, fileLine, frontMatter, parseItem, nameIn, itemLine, namedFiles, brokenNames, brokenLines, itemFaults, listedItems, listFaults, matches, pick, statusFaults, folderName, header, withStatus, addLine, removeLine } from '../src/items.js'
 
 const MAIN = 'TASK.md'
 const whole = (more = {}) => ({ id: '2026-01-01-0900-a', title: 'A', description: 'About a.', status: 'open', tags: [], body: 'x', files: ['TASK.md', 'index.md'], list: '* [TASK.md](TASK.md)', ...more })
@@ -57,6 +57,19 @@ describe('items.js', () => {
     const two = [whole({ id: '2026-01-01-0900-late-parcels' }), whole({ id: '2026-01-02-0900-late-trains' })]
     assert.deepEqual([pick(two, 'parcels').length, pick(two, 'late').length, pick(two, 'moon').length, pick(two, '').length], [1, 2, 0, 0])
     assert.equal(pick(two, 'notes/trackers/shop/tasks/2026-01-02-0900-late-trains/TASK.md')[0], two[1])
+  })
+
+  it('takes a file, a new path and a description apart', () => {
+    assert.deepEqual(fileSpec('C:\\a b\\x.png'), { to: '', from: 'C:/a b/x.png', description: '' })
+    assert.deepEqual(fileSpec('icons/moon.svg=~/x=1.svg: One: and = two'), { to: 'icons/moon.svg', from: '~/x=1.svg', description: 'One: and = two' })
+    assert.deepEqual(fileSpec('icons/=: Tried'), { to: 'icons/', from: '', description: 'Tried' })
+    assert.deepEqual(fileSpec('icons/=C:/icons:  All of them'), { to: 'icons/', from: 'C:/icons', description: 'All of them' })
+  })
+
+  it('writes a line for a file that leads to it, whatever its name', () => {
+    assert.equal(fileLine('assets/icons', true, 'All.'), '* [icons](assets/icons/) - All.')
+    for (const path of ['assets/a b (1).png', 'assets/100% #1.png', 'assets/Знімок екрана.png']) assert.deepEqual(brokenLines(fileLine(path, false, ''), []), brokenLines(fileLine(path, false, ''), ['x']))
+    for (const path of ['assets/a b (1).png', 'assets/100% #1.png', 'assets/Знімок екрана.png']) assert.deepEqual(brokenLines(fileLine(path, false, ''), [path]), [], path)
   })
 
   it('knows the order of an index and the heading above each line', () => {

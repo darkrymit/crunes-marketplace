@@ -229,5 +229,5 @@ export function commands(kind) {
     return verdict('Dead', faults, `Everything can be found: ${checked}.`, problems)
   }
 
-  return { list, read, search, broken, dead, find, chosen, pick }
+  return { list, read, search, broken, dead, find, chosen, pick, resolved }
 }
