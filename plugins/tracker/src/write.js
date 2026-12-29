@@ -1,5 +1,5 @@
 import { fs, md, os, rune, stdin, vars } from '@utils'
-import { addLine, fileLine, fileSpec, folderName, header, inside, itemLine, leadsTo, removeLine, withStatus, STATUSES, cleanTag, brokenNames } from './items.js'
+import { addLine, fileLine, fileSpec, folderName, header, inside, itemLine, leadsTo, removeLine, withStatus, STATUSES, cleanTag } from './items.js'
 
 const heading = status => status[0].toUpperCase() + status.slice(1)
 const oneLine = value => String(value ?? '').replace(/\s+/g, ' ').trim()
@@ -7,28 +7,23 @@ const oneLine = value => String(value ?? '').replace(/\s+/g, ' ').trim()
 // Shortcut: a folder is taken as a whole; when somebody needs more than this in one item, make it a setting.
 const MAX_FILES = 200
 
-/** What a hook has to say: the text of its sections, else what it printed. */
-const said = r => ((r.sections ?? []).map(s => s?.data?.content).filter(c => typeof c === 'string').join('\n').trim() || (r.ok ? r.stdout.trim() : ''))
-const refusal = r => r.stderr.replace(/^✗ Rune ".*" failed:\s*/, '').trim() || said(r) || `ended with ${r.exitCode}`
-
-/**
- * Tells every rune in the setting `hooks` about something, one after another: `{ event, kind, plugin, in, dir, item }` as
- * JSON on its standard input. The first one that fails stops the rest and is thrown. Returns what they printed.
- */
-async function tell(event, about) {
-  const heard = []
-  for (const key of [].concat(vars.read('hooks', []) ?? [])) {
-    let r
-    try { r = await rune.exec(key, [], { stdin: JSON.stringify({ event, ...about }) }) } catch (e) { throw new Error(`The hook ${key} could not run: ${e?.message ?? e}`) }
-    if (!r.ok) throw new Error(`The hook ${key} said no to ${event}: ${refusal(r)}`)
-    if (said(r)) heard.push(`${key}: ${said(r)}`)
+/** What a hook answered: `{ decision, reason }`, or nothing. A rune gives it as text or as a json section, a program prints it. */
+function answer(r) {
+  for (const { data } of r.sections ?? []) {
+    if (data?.value) return data.value
+    try { return JSON.parse(data?.content) ?? {} } catch { /* a hook may print what it likes; only JSON is an answer */ }
   }
-  return heard
+  return {}
 }
 
-/** The same for what has already happened: a hook that fails is reported and changes nothing. */
-async function report(event, about) {
-  try { return await tell(event, about) } catch (e) { return [`! ${e.message}`] }
+/** Tells the runes in the setting `hooks` about something, one after another: `{ event, dir, item }` as JSON on their standard input. Throws at the first one that fails or denies. */
+async function tell(event, dir, { title, description, status, tags }) {
+  for (const key of [].concat(vars.read('hooks', []) ?? [])) {
+    const r = await rune.exec(key, [], { stdin: JSON.stringify({ event, dir, item: { title, description, status, tags } }) }).catch(e => ({ ok: false, stderr: e?.message }))
+    if (!r.ok) throw new Error(`The hook ${key} failed: ${String(r.stderr).trim()}`)
+    const { decision, reason } = answer(r)
+    if (decision === 'deny') throw new Error(`The hook ${key} said no: ${reason || 'it gave no reason'}`)
+  }
 }
 
 /**
@@ -38,7 +33,6 @@ async function report(event, about) {
 export function writing(kind, { find, chosen, resolve, resolved }) {
   const { key, main, items: open, one, groups, templates } = kind
   const archive = `${open}-archive`
-  const plugin = rune.key
 
   /** The folder a new item goes to. */
   async function target(name) {
@@ -49,8 +43,6 @@ export function writing(kind, { find, chosen, resolve, resolved }) {
   }
 
   const readIndex = async (file, title) => (await fs.exists(file)) ? fs.read(file) : `# ${title}\n`
-  const about = (event, b, s, dir) => [event, { kind: one, plugin, in: b.name, dir, item: { id: s.id, title: s.title, description: s.description, status: s.status, tags: s.tags } }]
-  const done = (lines, heard) => [...lines, ...(heard.length ? ['', ...heard] : [])].join('\n')
 
   async function init(parsed) {
     const name = oneLine(parsed.name)
@@ -61,22 +53,13 @@ export function writing(kind, { find, chosen, resolve, resolved }) {
     if (!place) throw new Error(`There are ${found.length} places. Say which one with --at:\n${found.map(p => `- ${p}`).join('\n')}`)
     const dir = `${place}/${name}`
     if (all.some(b => b.dir === dir) || await fs.exists(`${dir}/index.md`)) throw new Error(`${dir} is there already.`)
-    const event = { kind: key, plugin, in: name, dir, item: { title: name } }
-    const heard = await tell('before_create', event)
-    const made = []
-    const put = async (file, text) => { if (!(await fs.exists(file))) { await fs.write(file, text); made.push(file) } }
+    const put = async (file, text) => { if (!(await fs.exists(file))) await fs.write(file, text) }
     for (const [file, text] of Object.entries(templates.place)) await put(`${place}/${file}`, text)
     for (const [file, text] of Object.entries(templates.named)) await put(`${dir}/${file}`, text.replaceAll('<name>', name))
     const index = await fs.read(`${place}/index.md`)
     const line = `* [${name}](${name}/index.md)`
-    if (!leadsTo(index, `${name}/index.md`)) await fs.write(`${place}/index.md`, addLine(index, line, null, true))
-    try { heard.push(...await tell('after_create', event)) } catch (e) {
-      for (const file of made) await fs.remove(file)
-      if (await fs.exists(dir)) await fs.remove(dir, { recursive: true })
-      if (await fs.exists(`${place}/index.md`)) await fs.write(`${place}/index.md`, index)
-      throw new Error(`${e.message}\nNothing was kept.`)
-    }
-    return done([`Made the ${key} ${name}: ${dir}/`], heard)
+    if (!leadsTo(index, `${name}/index.md`)) await fs.write(`${place}/index.md`, addLine(index, line, true))
+    return `Made the ${key} ${name}: ${dir}/`
   }
 
   /** A file or folder somebody named: its path as crunes takes it, and what it is. */
@@ -173,9 +156,8 @@ export function writing(kind, { find, chosen, resolve, resolved }) {
     s.id = wanted
     for (let n = 2; b.files.some(f => folders(f).includes(s.id)); n++) s.id = `${wanted}-${n}`
     const dir = `${b.dir}/${open}/${s.id}`
-    const heard = await tell(...about('before_create', b, s, dir))
+    await tell(`before_create_${one}`, dir, s)
     const file = `${b.dir}/${open}/index.md`
-    const before = await readIndex(file, heading(open))
     try {
       await fs.write(`${dir}/${main}`, `${header(s)}${s.body}\n`)
       for (const c of copies) await fs.copy(c.from, `${dir}/${c.to}`)
@@ -185,14 +167,9 @@ export function writing(kind, { find, chosen, resolve, resolved }) {
       await fs.remove(dir, { recursive: true })
       throw new Error(`Nothing was written: ${e.message}`)
     }
-    await fs.write(file, addLine(before, itemLine(s, main), groups ? heading(s.status) : null, !groups))
-    try { heard.push(...await tell(...about('after_create', b, s, dir))) } catch (e) {
-      await fs.remove(dir, { recursive: true })
-      await fs.write(file, before)
-      throw new Error(`${e.message}\nNothing was kept.`)
-    }
-    const beside = brokenNames(s.body, [main, 'index.md', ...copies.map(c => c.to)])
-    return done([`${dir}/`, ...(beside.length ? [`The text names files. Bring them in with add:\n${beside.map(f => `- ${f}`).join('\n')}`] : [])], heard)
+    await fs.write(file, addLine(await readIndex(file, heading(open)), itemLine(s, main), !groups))
+    try { await tell(`after_create_${one}`, dir, s) } catch (e) { return `${dir}/\n! ${e.message}` }
+    return `${dir}/`
   }
 
   const folders = file => { const p = file.split('/'); return p[0] === open || p[0] === archive ? [p[1]] : [] }
@@ -209,16 +186,14 @@ export function writing(kind, { find, chosen, resolve, resolved }) {
     if (!s) throw new Error(`${parsed.address} is a whole ${key}. Name one ${one}: ${parsed.address}/<${one}>`)
     const next = { ...s, status: away ? (parsed.dropped ? 'dropped' : 'done') : 'open' }
     const dir = `${b.dir}/${away ? archive : open}/${s.id}`
-    const heard = away ? await tell(...about('before_archive', b, next, s.dir)) : []
     const [out, into] = away ? [open, archive] : [archive, open]
     const outFile = `${b.dir}/${out}/index.md`
     const intoFile = `${b.dir}/${into}/index.md`
     await fs.move(s.dir, dir)
     await fs.write(`${dir}/${main}`, withStatus(s.raw, next.status))
     await fs.write(outFile, removeLine(await readIndex(outFile, heading(out)), s.id, main))
-    await fs.write(intoFile, addLine(await readIndex(intoFile, away ? 'Archive' : heading(open)), itemLine(s, main), groups && !away ? 'Open' : null, away || !groups))
-    heard.push(...await report(...about(away ? 'after_archive' : 'after_restore', b, next, dir)))
-    return done([`${md.code(next.status)}: ${dir}/`], heard)
+    await fs.write(intoFile, addLine(await readIndex(intoFile, away ? 'Archive' : heading(open)), itemLine(s, main), away || !groups))
+    return `${md.code(next.status)}: ${dir}/`
   }
 
   return { init, new: create, add, archive: p => move(p, true), restore: p => move(p, false) }

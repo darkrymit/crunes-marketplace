@@ -40,7 +40,7 @@ A sticky has to be quick to write, or the thought is gone. One command makes all
 
 There is no command for changing one, because an AI can edit a file.
 
-Whoever wants more than the plain files names a hook, a rune that is told whenever a sticky is made or archived. What somebody changes by hand it does not hear about.
+Whoever wants more than the plain files names a hook, a rune that is told whenever a sticky is made and can refuse it. What somebody changes by hand it does not hear about.
 
 ## Where it stops
 

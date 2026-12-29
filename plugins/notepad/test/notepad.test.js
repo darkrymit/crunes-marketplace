@@ -83,8 +83,8 @@ describe('notepad rune, with the permissions the plugin ships', () => {
     assert.match(s('list').text, /\*\*shop\*\* \(2 stickies\)\s+notes\/notepads\/shop\/[\s\S]*\*\*pi\*\* \(0 stickies\)\s+work\/2026\/pi\/notepads\/pi\//)
     assert.match(s('read', 'shop', 'pi').text, /## shop \(2\)[\s\S]*Late parcels[\s\S]*#idea[\s\S]*Labels[\s\S]*## pi \(0\)[^\n]*\nNothing in it/)
     assert.match(s('read', 'shop', '--tag', 'moon').text, /Nothing with the tag moon/)
-    assert.match(s('read', 'late').text, /not an order[\s\S]*The thought[\s\S]*Files: `references\/log\.txt`/)
-    assert.match(s('read', '2026-12').text, /2 fit[\s\S]*labels/)
+    assert.match(s('read', 'shop/late').text, /not an order[\s\S]*The thought[\s\S]*Files: `references\/log\.txt`/)
+    assert.match(s('read', 'shop/2026-12').text, /2 fit[\s\S]*labels/)
     assert.match(s('search', 'shop', 'nine', 'minutes').text, /1 found[\s\S]*Late parcels[\s\S]*`shop\//)
     const fine = [s('broken', '--all'), s('dead', '--all')]
     assert.deepEqual(fine.map(r => r.failed), [false, false], fine.map(r => r.text).join())
@@ -108,7 +108,7 @@ describe('notepad rune, with the permissions the plugin ships', () => {
     const two = s('read', 'pi')
     assert.ok(two.failed && /2 notepads are called "pi"[\s\S]*notes\/notepads\/second/.test(two.text), two.text)
     assert.equal(s('read', 'notes/notepads/second').failed, false)
-    assert.match(s('read', 'moon').text, /no notepad has that/)
+    assert.match(s('read', 'moon').text, /there is no notepad "moon"/)
     const own = ['fs.glob:notes/notepads/**', 'fs.read:**'] // a project's own list replaces the grants that follow the roots
     config({ vars: { roots: ['notes/notepads', 'elsewhere'] }, run: { command: '.crunes/notepad/index.rune.js', permissions: { allow: own } } })
     assert.match(s('list').text, /Could not look into:\s+- elsewhere\/\*\*/)

@@ -43,18 +43,13 @@ Work on shop that has been agreed to.
 * [Archive](tasks-archive/index.md) - What was done or dropped, and why.
 ```
 
-`tasks/index.md` has one line for each open task, under the heading of its status. The order under Open is the order of work.
+`tasks/index.md` has one line for each open task, in the order of work. What status a task has is said only in its `TASK.md`.
 
 ```markdown
 # Tasks
 
-## Active
 * [Import from the new carrier](2026-12-27-0910-new-carrier/TASK.md) - Parcels of the new carrier show up in the list.
-
-## Open
 * [Export keeps the last row](2026-12-28-1912-export-last-row/TASK.md) - The yearly export has every booking.
-
-## Waiting
 * [Dark colours](2026-12-28-2005-dark-colours/TASK.md) - The list can be read at night.
 ```
 
@@ -83,7 +78,7 @@ Should it follow the system setting, or have a switch?
 |---|---|
 | `open` | agreed to, not begun |
 | `active` | somebody is at it |
-| `waiting` | something has to happen first; the text begins with what, or with the question the owner has to answer |
+| `waiting` | something has to happen first |
 | `done` | how things are now is what the description says |
 | `dropped` | nobody will do it |
 
@@ -97,7 +92,7 @@ A task names only files in its own folder, web addresses, and the code it is abo
 
 ## Changing and closing
 
-A task is changed by editing its files. When title, description or status change, so does its line in `tasks/index.md`, which stands under the heading of the status.
+A task is changed by editing its files. When title or description change, so does its line in `tasks/index.md`.
 
 A closed task moves to `tasks-archive/` with its line, on top of the index there, and its status becomes `done` or `dropped`: `crunes run tracker archive <tracker>/<task>`.
 
@@ -154,13 +149,13 @@ It prints the new folder. Files that matter go in with it, as often as needed: `
 
 Without crunes, copy the shape of another task: a folder `tasks/<YYYY-MM-DD-HHMM>-<a few words>` with `TASK.md` and an `index.md` of its files, and its line in `tasks/index.md`. Take the time from `date`.
 
-The `status` of a task is one of these, and its line in `tasks/index.md` stands under the same word:
-- `open`: agreed to, not begun. The order there is the order of work.
+The `status` of a task is one of these:
+- `open`: agreed to, not begun.
 - `active`: somebody is at it.
-- `waiting`: something has to happen first. The text begins with what, or with the question the owner has to answer.
+- `waiting`: something has to happen first.
 - `done` or `dropped`: closed, in the archive.
 
-To change a task, edit its files, and its line when title, description or status change. A folder is never renamed. `crunes run tracker archive <tracker>/<task>` closes one as done, with `--dropped` as dropped.
+The order in `tasks/index.md` is the order of work. To change a task, edit its files, and its line there when title or description change. A folder is never renamed. `crunes run tracker archive <tracker>/<task>` closes one as done, with `--dropped` as dropped.
 
 `crunes run tracker broken <tracker>` and `crunes run tracker dead <tracker>` show what was forgotten.
 ~~~
@@ -183,12 +178,6 @@ Work on <tracker> that has been agreed to.
 
 ~~~markdown
 # Tasks
-
-## Active
-
-## Open
-
-## Waiting
 ~~~
 
 `<tracker>/tasks-archive/index.md`

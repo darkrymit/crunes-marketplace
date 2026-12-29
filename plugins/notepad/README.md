@@ -49,7 +49,7 @@ The text comes on standard input. With `<<'END'` quotes, backticks and `$` need 
 | `broken <address...>` | a named file that is missing or lies outside the sticky; a line in an index without a folder; `--all` for every notepad |
 | `dead <address...>` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing index.md; a missing README.md or AGENTS.md on the levels above the sticky; a status that does not fit the folder; `--all` for every notepad |
 
-An address is `<notepad>` or `<notepad>/<sticky>`, where `<sticky>` is the folder name or a part of it. It stays the same when the sticky is archived. Without `<notepad>/` it works as long as only one fits, and a path, such as a search prints it, works too. When two notepads share a name, use the folder. There is no command for editing: change the files, and `dead` says when a line no longer fits. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
+An address is `<notepad>` or `<notepad>/<sticky>`, where `<sticky>` is the folder name or a part of it. It stays the same when the sticky is archived. A path, such as a search prints it, works too. When two notepads share a name, use the folder. There is no command for editing: change the files, and `dead` says when a line no longer fits. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
 
 `--asset` and `--reference` can be given several times, each as `[<new path>=]<file>[: <description>]`:
 
@@ -81,26 +81,20 @@ Files are taken from the project, the desktop, the downloads and the temporary f
 
 ## Hooks
 
-`hooks` names runes that are told what happens, one after another:
+`hooks` names runes that are told when a sticky is created, one after another:
 
 ```json
-{ "runes": { "crunes@notepad:notepad": { "vars": { "hooks": ["check-titles", "my-market@team:log"] } } } }
+{ "runes": { "crunes@notepad:notepad": { "vars": { "hooks": ["check-title", "my-market@team:log"] } } } }
 ```
 
-Each gets one JSON object on its standard input and leaves alone what it does not care about:
+Each gets one JSON object on its standard input and leaves alone what it does not know:
 
 ```json
-{ "event": "before_create", "kind": "sticky", "plugin": "crunes@notepad:notepad", "in": "shop", "dir": "notepads/shop/stickies/2026-12-28-1912-late-parcels",
-  "item": { "id": "2026-12-28-1912-late-parcels", "title": "Late parcels", "description": "…", "status": "open", "tags": ["idea"] } }
+{ "event": "before_create_sticky", "dir": "notepads/shop/stickies/2026-12-28-1912-late-parcels",
+  "item": { "title": "Late parcels", "description": "…", "status": "open", "tags": ["idea"] } }
 ```
 
-| Event | When a hook fails |
-|---|---|
-| `before_create`, `before_archive` | nothing happens, and its message is shown |
-| `after_create` | what was just made is taken back |
-| `after_archive`, `after_restore` | it is reported, and nothing is undone |
-
-`kind` is `sticky`, or `notepad` for `init`. What a hook prints is shown below the result. A program in another language works too: give it an entry in the project's config whose `run.command` is that program. A file changed by hand tells no hook.
+There are two events, `before_create_sticky` and `after_create_sticky`. A hook answers nothing, or `{ "decision": "deny", "reason": "…" }`. Before, that stops the sticky, and so does a hook that fails. After, both are only reported. A program in another language works too: give it an entry in the project's config whose `run.command` is that program. A file made by hand tells no hook.
 
 ## Permissions
 

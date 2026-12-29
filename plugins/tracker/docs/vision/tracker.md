@@ -20,7 +20,7 @@ A task says what comes next, and it is no permission to start. An AI still says 
 
 A task is open, active or waiting. In the end it is done or dropped. The order of the open ones is their priority, because a list of ten things that are all "high" says nothing about the morning.
 
-A waiting task says what it waits for. "Later" is no answer, since nothing ever happens that is called later. Often it waits for the owner. Then its text begins with the question.
+A waiting task says what it waits for. "Later" is no answer, since nothing ever happens that is called later.
 
 ## Closed is not gone
 

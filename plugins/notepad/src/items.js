@@ -117,15 +117,12 @@ export function itemFaults(s) {
   ]
 }
 
-/** The lines of an index that lead to an item, by the item's folder: the line, its place and the heading above it. */
+/** The lines of an index that lead to an item, by the item's folder: the line and its place. */
 export function listedItems(index, main) {
   const listed = new Map()
-  let heading = ''
   for (const line of withoutBlocks(index).split(/\r?\n/)) {
-    const h = line.match(/^#{2,}\s+(.*?)\s*$/)
-    if (h) { heading = h[1]; continue }
     const m = line.match(/^\s*[*-]\s+(\[.*\]\(([^)/]+)\/([^)/]+)\).*)$/)
-    if (m && m[3] === main) listed.set(m[2], { line: `* ${m[1].trim()}`, place: listed.size, heading })
+    if (m && m[3] === main) listed.set(m[2], { line: `* ${m[1].trim()}`, place: listed.size })
   }
   return listed
 }
@@ -153,13 +150,13 @@ export function pick(items, ref) {
   return exact.length ? exact : items.filter(s => s.id.toLowerCase().includes(want))
 }
 
-/** Where the status of an item does not fit the folder it lies in, or the heading its line stands under. */
-export function statusFaults({ status }, archived, heading) {
+/** Where the status of an item does not fit the folder it lies in. */
+export function statusFaults({ status }, archived) {
   const all = [...STATUSES.open, ...STATUSES.closed]
   if (!status) return []
   if (!all.includes(status)) return [`status is "${status}", not one of ${all.join(', ')}`]
   if (STATUSES.open.includes(status) === archived) return [archived ? `is ${status}, but lies in the archive` : `is ${status}, but does not lie in the archive`]
-  return heading !== undefined && !archived && heading.toLowerCase() !== status ? [`is ${status}, but its line stands under "${heading || 'no heading'}"`] : []
+  return []
 }
 
 /** `2026-12-28-1912-late-parcels`: the time here, and the first words of the title. */
@@ -202,21 +199,11 @@ export function withStatus(raw, status) {
 
 const isLine = l => /^\s*[*-]\s+\[/.test(l)
 
-/** An index with one more line: under a heading, which is made when it is not there, or in its first list. */
-export function addLine(index, line, heading, onTop) {
+/** An index with one more line in its list, at the end or on top. */
+export function addLine(index, line, onTop) {
   const lines = index.replace(/\r\n/g, '\n').trimEnd().split('\n')
-  let start = 0
-  let end = lines.length
-  if (heading) {
-    const at = lines.findIndex(l => new RegExp(`^#{2,}\\s+${heading}\\s*$`, 'i').test(l))
-    if (at < 0) return `${lines.join('\n')}\n\n## ${heading}\n${line}\n`
-    start = at + 1
-    const next = lines.findIndex((l, i) => i > at && /^#/.test(l))
-    if (next >= 0) end = next
-  }
-  const listed = lines.map((l, i) => (i >= start && i < end && isLine(l) ? i : -1)).filter(i => i >= 0)
+  const listed = lines.flatMap((l, i) => (isLine(l) ? [i] : []))
   if (listed.length) lines.splice(onTop ? listed[0] : listed.at(-1) + 1, 0, line)
-  else if (heading) lines.splice(start, 0, line)
   else lines.push('', line)
   return `${lines.join('\n')}\n`
 }

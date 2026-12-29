@@ -33,13 +33,13 @@ It prints the new folder. Files that matter go in with it, as often as needed: \
 
 Without crunes, copy the shape of another task: a folder \`tasks/<YYYY-MM-DD-HHMM>-<a few words>\` with \`TASK.md\` and an \`index.md\` of its files, and its line in \`tasks/index.md\`. Take the time from \`date\`.
 
-The \`status\` of a task is one of these, and its line in \`tasks/index.md\` stands under the same word:
-- \`open\`: agreed to, not begun. The order there is the order of work.
+The \`status\` of a task is one of these:
+- \`open\`: agreed to, not begun.
 - \`active\`: somebody is at it.
-- \`waiting\`: something has to happen first. The text begins with what, or with the question the owner has to answer.
+- \`waiting\`: something has to happen first.
 - \`done\` or \`dropped\`: closed, in the archive.
 
-To change a task, edit its files, and its line when title, description or status change. A folder is never renamed. \`crunes run tracker archive <name>/<task>\` closes one as done, with \`--dropped\` as dropped.
+The order in \`tasks/index.md\` is the order of work. To change a task, edit its files, and its line there when title or description change. A folder is never renamed. \`crunes run tracker archive <name>/<task>\` closes one as done, with \`--dropped\` as dropped.
 
 \`crunes run tracker broken <name>\` and \`crunes run tracker dead <name>\` show what was forgotten.
 `,
@@ -54,12 +54,6 @@ Work on <name> that has been agreed to.
 * [Archive](tasks-archive/index.md) - What was done or dropped, and why.
 `,
     'tasks/index.md': `# Tasks
-
-## Active
-
-## Open
-
-## Waiting
 `,
     'tasks-archive/index.md': `# Archive
 `,

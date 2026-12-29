@@ -57,7 +57,7 @@ export function commands(kind) {
       if (!inside.includes(main)) { other.push(id); continue }
       const raw = await fs.read(`${dir}/${id}/${main}`)
       const list = inside.includes('index.md') ? await fs.read(`${dir}/${id}/index.md`) : ''
-      items.push({ ...parseItem(raw), id, archived, dir: `${dir}/${id}`, within: name, files: inside, raw, list, heading: listed.get(id)?.heading })
+      items.push({ ...parseItem(raw), id, archived, dir: `${dir}/${id}`, within: name, files: inside, raw, list })
     }
     const place = s => listed.get(s.id)?.place ?? Infinity
     items.sort((a, b) => (place(a) !== place(b) ? place(a) - place(b) : newestFirst(a, b)))
@@ -86,22 +86,22 @@ export function commands(kind) {
 
   const everyItem = all => all.flatMap(b => b.parts.flatMap(p => p.items))
 
-  /** What an address means: `{ b }` for a whole folder, `{ b, s }` for one item. It is `<name>`, `<name>/<item>`, only a part of an item's folder name, or a path as a search prints it. */
+  /** What an address means: `{ b }` for a whole folder, `{ b, s }` for one item. It is `<name>`, `<name>/<item>` with the item's folder name or a part of it, or a path as a search prints it. */
   function resolve(all, ref) {
     const want = String(ref).trim().replace(/\\/g, '/').replace(/^\.\//, '').replace(/(\.md):\d+(:.*)?$/, '$1').replace(/\/+$/, '')
     const at = [...all].sort((a, b) => b.dir.length - a.dir.length).find(b => `/${want}/`.includes(`/${b.dir}/`))
     const [name, ...more] = want.split('/')
     const boxes = at ? [at] : all.filter(b => b.name === name)
-    if (!boxes.length && more.length) return { error: `${ref}: there is no ${key} "${name}".${all.length ? ` There are:\n${where(all)}` : ''}` }
+    if (!boxes.length) return { error: `${ref}: there is no ${key} "${name}".${all.length ? ` There are:\n${where(all)}` : ''}` }
     if (boxes.length > 1) return { error: `${ref}: ${boxes.length} ${key}s are called "${name}". Name the folder:\n${where(boxes)}` }
     const [b] = boxes
-    const rest = !b ? [name] : at ? `/${want}/`.split(`/${b.dir}/`)[1].split('/').filter(Boolean) : more
-    if (b && folders.includes(rest[0])) rest.shift()
-    if (!rest.length || (b && rest[0] === 'index.md')) return { b }
-    const fit = pick(everyItem(b ? [b] : all), rest[0])
-    if (fit.length === 1) return { b: all.find(x => x.dir === parent(parent(fit[0].dir))), s: fit[0] }
+    const rest = at ? `/${want}/`.split(`/${b.dir}/`)[1].split('/').filter(Boolean) : more
+    if (folders.includes(rest[0])) rest.shift()
+    if (!rest.length || rest[0] === 'index.md') return { b }
+    const fit = pick(everyItem([b]), rest[0])
+    if (fit.length === 1) return { b, s: fit[0] }
     if (fit.length) return { error: `${ref}: ${fit.length} fit. Use one of:\n${fit.map(s => `- ${address(s)}  ${title(s)}${s.archived ? ' (archived)' : ''}`).join('\n')}` }
-    return { error: `${ref}: no ${one}${b ? ` in ${b.name}` : ` and no ${key}`} has that in its name.${b ? '' : ` See: crunes run ${key} list`}` }
+    return { error: `${ref}: no ${one} in ${b.name} has that in its name.` }
   }
 
   /** All addresses at once, or an error that says everything that is wrong with them. */
@@ -224,7 +224,7 @@ export function commands(kind) {
     faults.push(...looked.flatMap(b => b.parts.flatMap(p => [
       ...listFaults(p.index, p.items, main),
       ...(b.whole ? p.other.map(id => `${id}: a folder without ${main}`) : []),
-      ...p.items.flatMap(s => [...itemFaults(s), ...statusFaults(s, p.archived, groups ? s.heading : undefined)].map(f => `${s.id}: ${f}`)),
+      ...p.items.flatMap(s => [...itemFaults(s), ...statusFaults(s, p.archived)].map(f => `${s.id}: ${f}`)),
     ].map(f => `${p.dir}/${f}`))))
     return verdict('Dead', faults, `Everything can be found: ${checked}.`, problems)
   }

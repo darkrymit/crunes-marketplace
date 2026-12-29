@@ -72,14 +72,14 @@ describe('items.js', () => {
     for (const path of ['assets/a b (1).png', 'assets/100% #1.png', 'assets/Знімок екрана.png']) assert.deepEqual(brokenLines(fileLine(path, false, ''), [path]), [], path)
   })
 
-  it('knows the order of an index and the heading above each line', () => {
-    const listed = listedItems('# Tasks\n\n## Active\n* [A](a/TASK.md) - x\n\n## Open\n* [B](b/TASK.md)\n* [other](b/STICKY.md)\n', MAIN)
-    assert.deepEqual([...listed].map(([id, l]) => [id, l.place, l.heading]), [['a', 0, 'Active'], ['b', 1, 'Open']])
+  it('knows the order of an index', () => {
+    const listed = listedItems('# Tasks\n\n* [A](a/TASK.md) - x\n* [B](b/TASK.md)\n* [other](b/STICKY.md)\n', MAIN)
+    assert.deepEqual([...listed].map(([id, l]) => [id, l.place]), [['a', 0], ['b', 1]])
   })
 
   it('finds a status that does not fit', () => {
-    for (const [status, archived, heading] of [['open', false, 'Open'], ['waiting', false, undefined], ['done', true, '']]) assert.deepEqual(statusFaults({ status }, archived, heading), [], status)
-    for (const [status, archived, heading, says] of [['soon', false, 'Open', /not one of/], ['open', true, '', /lies in the archive/], ['done', false, '', /does not lie in the archive/], ['active', false, 'Open', /stands under "Open"/]]) assert.match(statusFaults({ status }, archived, heading).join(), says)
+    for (const [status, archived] of [['open', false], ['waiting', false], ['done', true]]) assert.deepEqual(statusFaults({ status }, archived), [], status)
+    for (const [status, archived, says] of [['soon', false, /not one of/], ['open', true, /lies in the archive/], ['done', false, /does not lie in the archive/]]) assert.match(statusFaults({ status }, archived).join(), says)
   })
 
   it('names a folder after the time here and the first words', () => {
@@ -103,13 +103,11 @@ describe('items.js', () => {
   })
 
   it('adds a line to an index and takes it out, and leaves the rest alone', () => {
-    const index = '# Tasks\n\n## Active\n\n## Open\n* [A](a/TASK.md) - x\n\n## Waiting\n\nMy own words.\n'
-    const more = addLine(index, '* [B](b/TASK.md)', 'Open')
+    const index = '# Tasks\n\n* [A](a/TASK.md) - x\n\nMy own words.\n'
+    const more = addLine(index, '* [B](b/TASK.md)')
     assert.equal(more, index.replace('- x\n', '- x\n* [B](b/TASK.md)\n'))
     assert.equal(removeLine(more, 'b', MAIN), index)
-    assert.match(addLine(index, '* [B](b/TASK.md)', 'Active'), /## Active\n\* \[B\]/)
-    assert.match(addLine('# Tasks\n', '* [B](b/TASK.md)', 'Open'), /# Tasks\n\n## Open\n\* \[B\]\(b\/TASK\.md\)\n$/)
-    assert.equal(addLine('# Stickies\n', '* [B](b)', null, true), '# Stickies\n\n* [B](b)\n')
-    assert.equal(addLine('# S\n\n* [A](a)\n', '* [B](b)', null, true), '# S\n\n* [B](b)\n* [A](a)\n')
+    assert.equal(addLine(index, '* [B](b/TASK.md)', true), index.replace('* [A]', '* [B](b/TASK.md)\n* [A]'))
+    assert.equal(addLine('# Tasks\n', '* [B](b/TASK.md)'), '# Tasks\n\n* [B](b/TASK.md)\n')
   })
 })

@@ -8,7 +8,7 @@ trackers/                                    the place
   shop/                                      a tracker
     index.md  README.md  AGENTS.md
     tasks/
-      index.md                               one line for each task, under Active, Open or Waiting
+      index.md                               one line for each task, in the order of work
       2026-12-28-1912-late-parcels/          a task
         TASK.md                              title, description, status, tags, then what to do
         index.md                             one line for every other file here
@@ -47,9 +47,9 @@ The text comes on standard input. With `<<'END'` quotes, backticks and `$` need 
 | `read <address...>` | `read shop` shows the open tasks of shop under their status, `read shop/late-parcels` one task in full with the names of its files. For a whole tracker: `--tag`, `--archive`, `--sort new\|old` |
 | `search <tracker> <words...>` | those that hold all the words, closed ones and text files in `references/` up to 500 kB included; `search --all <words...>` looks into every tracker |
 | `broken <address...>` | a named file that is missing or lies outside the task; a line in an index without a folder; `--all` for every tracker |
-| `dead <address...>` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing index.md; a missing README.md or AGENTS.md on the levels above the task; a status that does not fit the folder or the heading; `--all` for every tracker |
+| `dead <address...>` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing index.md; a missing README.md or AGENTS.md on the levels above the task; a status that does not fit the folder; `--all` for every tracker |
 
-An address is `<tracker>` or `<tracker>/<task>`, where `<task>` is the folder name or a part of it. It stays the same when the task is archived. Without `<tracker>/` it works as long as only one fits, and a path, such as a search prints it, works too. When two trackers share a name, use the folder. There is no command for editing: change the files, and `dead` says when a line no longer fits. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
+An address is `<tracker>` or `<tracker>/<task>`, where `<task>` is the folder name or a part of it. It stays the same when the task is archived. A path, such as a search prints it, works too. When two trackers share a name, use the folder. There is no command for editing: change the files, and `dead` says when a line no longer fits. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
 
 `--asset` and `--reference` can be given several times, each as `[<new path>=]<file>[: <description>]`:
 
@@ -81,26 +81,20 @@ Files are taken from the project, the desktop, the downloads and the temporary f
 
 ## Hooks
 
-`hooks` names runes that are told what happens, one after another:
+`hooks` names runes that are told when a task is created, one after another:
 
 ```json
-{ "runes": { "crunes@tracker:tracker": { "vars": { "hooks": ["check-titles", "my-market@team:log"] } } } }
+{ "runes": { "crunes@tracker:tracker": { "vars": { "hooks": ["check-title", "my-market@team:log"] } } } }
 ```
 
-Each gets one JSON object on its standard input and leaves alone what it does not care about:
+Each gets one JSON object on its standard input and leaves alone what it does not know:
 
 ```json
-{ "event": "before_create", "kind": "task", "plugin": "crunes@tracker:tracker", "in": "shop", "dir": "trackers/shop/tasks/2026-12-28-1912-late-parcels",
-  "item": { "id": "2026-12-28-1912-late-parcels", "title": "Late parcels", "description": "…", "status": "open", "tags": ["idea"] } }
+{ "event": "before_create_task", "dir": "trackers/shop/tasks/2026-12-28-1912-late-parcels",
+  "item": { "title": "Late parcels", "description": "…", "status": "open", "tags": ["idea"] } }
 ```
 
-| Event | When a hook fails |
-|---|---|
-| `before_create`, `before_archive` | nothing happens, and its message is shown |
-| `after_create` | what was just made is taken back |
-| `after_archive`, `after_restore` | it is reported, and nothing is undone |
-
-`kind` is `task`, or `tracker` for `init`. What a hook prints is shown below the result. A program in another language works too: give it an entry in the project's config whose `run.command` is that program. A file changed by hand tells no hook.
+There are two events, `before_create_task` and `after_create_task`. A hook answers nothing, or `{ "decision": "deny", "reason": "…" }`. Before, that stops the task, and so does a hook that fails. After, both are only reported. A program in another language works too: give it an entry in the project's config whose `run.command` is that program. A file made by hand tells no hook.
 
 ## Permissions
 
