@@ -4,26 +4,40 @@
   "runes": {
     "workspace": {
       "name": "Workspace",
-      "description": "Manage task-isolated git worktrees with an optional project setupRune hook",
+      "description": "Workspaces with git worktrees and sessions: make, find, read, put aside and check them",
       "vars": {
-        "setupRune": "workspace-setup"
+        "roots": [
+          "**/workspaces"
+        ],
+        "sources": [
+          ".",
+          "~/Desktop",
+          "~/Downloads",
+          "~/AppData/Local/Temp",
+          "/tmp"
+        ],
+        "hooks": []
       },
       "run": {
         "command": "src/index.rune.js",
         "permissions": {
           "allow": [
-            "fs.read:**",
-            "fs.write:toolkit/workspaces/**",
-            "rune.run:workspace-setup",
-            "shell.run:git worktree list *",
-            "shell.run:git worktree add *",
-            "shell.run:git worktree remove *",
-            "shell.run:git rev-parse *",
-            "shell.run:git rev-list --count *",
-            "shell.run:git show-ref *",
-            "shell.run:git symbolic-ref --short *",
-            "shell.run:git -C * status --porcelain",
-            "shell.run:git -C * rev-parse *"
+            "fs.glob:${vars:roots}/**",
+            "fs.glob:${vars:roots}/**::*",
+            "fs.read:${vars:roots}/**",
+            "fs.write:${vars:roots}/**",
+            "fs.read:${vars:sources}/**",
+            "fs.glob:${vars:sources}/**::**",
+            "rune.run:${vars:hooks}",
+            "shell.run:git -C * worktree add *",
+            "shell.run:git -C * worktree move *",
+            "shell.run:git -C * worktree remove *",
+            "shell.run:git -C * status --porcelain --branch",
+            "shell.run:git -C * log -1 *",
+            "shell.run:git -C * rev-parse *",
+            "shell.run:git -C * rev-list --count *",
+            "shell.run:git -C * show-ref *",
+            "shell.run:git -C * symbolic-ref --short *"
           ],
           "deny": []
         }

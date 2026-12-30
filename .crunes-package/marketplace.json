@@ -158,7 +158,7 @@
     },
     {
       "name": "workspace",
-      "description": "Manage task-isolated git worktrees with an optional project setup rune (vars.setupRune, default workspace-setup)",
+      "description": "Workspaces: git worktrees and sessions of a project, made, found, put aside and checked",
       "version": "1.0.0",
       "author": {
         "name": "darkrymit"

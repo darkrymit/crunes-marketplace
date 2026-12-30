@@ -41,7 +41,7 @@ crunes library install crunes@db
 | [`bucket`](plugins/bucket) | Registers folders anywhere on disk (default root `~/.bucket`) and finds them by id, label, or README. |
 | [`signal`](plugins/signal) | Named timers that run a command when they expire; cancel by name or prefix from any folder. |
 | [`worker`](plugins/worker) | Runs cheap helper workers, one folder each: `~/.worker/workers/<name>/worker.mjs`. |
-| [`workspace`](plugins/workspace) | Task-isolated git worktrees (`list`, `new`, `prep`, `remove`) with rollback; project-specific setup runs in an optional local rune named by `vars.setupRune` (default `workspace-setup`). |
+| [`workspace`](plugins/workspace) | Where work on a project happens: git worktrees for the code and sessions for everything around it, made, found, put aside and checked. A hook sets up what a new worktree needs. |
 | [`usage`](plugins/usage) | How much of each AI subscription is left and when it resets (Codex, Claude and Antigravity), asked through each tool's own program. |
 | [`tla`](plugins/tla) | Runs TLC model checking on TLA+ specs and renders counterexamples as Mermaid statecharts. |
 

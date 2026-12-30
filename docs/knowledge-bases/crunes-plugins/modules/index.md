@@ -22,4 +22,4 @@ One page per plugin: what it does and the boundary it keeps.
 * [tracker](/modules/tracker.md) - Writes, finds and checks folders of tasks, work that has been agreed to.
 * [usage](/modules/usage.md) - Global AI subscription usage checker querying Claude Code, Codex, and Antigravity CLI usage endpoints to show remaining quota and reset times.
 * [worker](/modules/worker.md) - Global registry and runner for named local-model CLI worker profiles stored in ~/.worker/workers/<name>/worker.mjs.
-* [workspace](/modules/workspace.md) - Global git worktree manager under toolkit/workspaces/ with an optional project setupRune hook (default workspace-setup).
+* [workspace](/modules/workspace.md) - Workspaces with the git worktrees and sessions of a project, made, found, put aside and checked.
