@@ -15,7 +15,7 @@ Before brainstorming, planning, or touching any code:
 
 ## Rules
 
-- **THIS IS AN INDEPENDENT GIT REPOSITORY** — `crunes-plugins` is its own Git repository separate from the monorepo root. **ALL git operations (commits, branches, worktrees, status, diffs) must be run directly inside `crunes-plugins/`!**
+- **THIS IS AN INDEPENDENT GIT REPOSITORY** — `crunes-marketplace` is its own Git repository separate from the monorepo root. **ALL git operations (commits, branches, worktrees, status, diffs) must be run directly inside `crunes-marketplace/`!**
 - **MARKETPLACE REGISTRATION MANDATORY** — This entire repository functions as a single Crunes marketplace, called `crunes`. Any new plugin or library added MUST be registered in `.crunes-package/marketplace.json` at the root before it can be resolved or cached by the CLI.
 - **STRICT PLUGIN BOUNDARIES** — All code for a plugin must live entirely within `plugins/<plugin-name>/`, and that of a library within `libraries/<library-name>/`. Do not import or write files outside this directory.
 - **RUNE RUNTIME MODES** — `*.rune.js` modules run inside `isolated-vm` sandboxes using `@utils` (no Node built-ins; governed by `run.permissions`). Native scripts (`.js`/`.mjs`/`.cjs`, `.py`, `.sh`) and the native half of a library run directly on the host once the user trusts them; a script must omit `run.permissions`.
@@ -64,7 +64,7 @@ libraries/<library-name>/
 
 ## Local & Manual Testing Workflow
 
-- **DOGFOOD CHECK RUNE** — Run `crunes -p run check` (or `crunes -p run check --only <plugin>`) directly inside `crunes-plugins/` to validate `.crunes-package/marketplace.json`, all package manifests, file paths, JS syntax, and all `plugins/*/test/*.test.js` + `plugins/*/runes/*/test/*.test.js` suites.
+- **DOGFOOD CHECK RUNE** — Run `crunes -p run check` (or `crunes -p run check --only <plugin>`) directly inside `crunes-marketplace/` to validate `.crunes-package/marketplace.json`, all package manifests, file paths, JS syntax, and all `plugins/*/test/*.test.js` + `plugins/*/runes/*/test/*.test.js` suites.
 - **REUSE EXISTING TEST SETUPS FIRST** — Before creating any new testing directory or configuration, review the existing test setups (e.g., look at directories under `scratch/` at the monorepo root) to check if there is an existing project that is suitable to reuse.
 - **FREEDOM TO CREATE NEW SANDBOXES** — If no existing environment matches your requirements, you have full freedom to create any necessary temporary directories (typically inside `scratch/` or a scratch directory) and write any configuration files (like `.crunes/config.json`) to properly manual test the target plugin's runes.
 - **Local Integration Testing:** run a plugin's rune from this checkout, without publishing it or touching the global plugin store:
@@ -74,7 +74,7 @@ libraries/<library-name>/
        "runes": {
          "<rune-name>": {
            "run": {
-             "command": "<abs>/crunes-plugins/plugins/<plugin-name>/src/index.rune.js",
+             "command": "<abs>/crunes-marketplace/plugins/<plugin-name>/src/index.rune.js",
              "permissions": { "allow": ["fs.read:**"] }
            }
          }
@@ -82,4 +82,4 @@ libraries/<library-name>/
      }
      ```
   2. Run it with the plugin folder as the project root, so the rune's relative imports stay inside it, and the scratch folder as the config directory:
-     `node <abs>/crunes-cli/dist/cli.js --cwd <abs>/crunes-plugins/plugins/<plugin-name> --ccd <scratch> -p run <rune-name> ...`
+     `node <abs>/crunes-cli/dist/cli.js --cwd <abs>/crunes-marketplace/plugins/<plugin-name> --ccd <scratch> -p run <rune-name> ...`

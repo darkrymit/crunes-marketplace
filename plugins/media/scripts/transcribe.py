@@ -1,6 +1,6 @@
 """Print a video's timed transcript as JSON on stdout.
 
-Vendored into crunes-plugins for local speech-to-text fallback when web subtitles are absent.
+Vendored into crunes-marketplace for local speech-to-text fallback when web subtitles are absent.
 Usage: uv run python -X utf8 -I scripts/transcribe.py <video>
 """
 import json

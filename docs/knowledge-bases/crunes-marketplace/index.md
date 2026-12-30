@@ -1,10 +1,10 @@
 ---
 okf_version: "0.2"
-knowledge_base: crunes-plugins
+knowledge_base: crunes-marketplace
 knowledge_base_version: "0.1"
 ---
 
-# crunes-plugins knowledge base
+# crunes-marketplace knowledge base
 
 The first-party marketplace: what each plugin is for, the boundary it keeps, and the rules that govern how a project widens one.
 
