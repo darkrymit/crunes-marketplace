@@ -1,6 +1,6 @@
 # Crunes Plugin: knowledge-base
 
-Query knowledge bundles: `init`, `new-folder` and `new` make a knowledge base, a folder and a page, `list` shows what bundles exist and how they are laid out, `read` returns document text, `search` finds documents by their words, `broken` finds links that lead nowhere, and `dead` finds documents nobody links to and indexes that no longer fit. Bundles are discovered from document frontmatter rather than from configuration, so adding a bundle to a project is a matter of writing an `index.md`, not editing config. A bundle is a knowledge base; the word is that of the format underneath, OKF.
+Query knowledge bundles: `init`, `folder new` and `page new` make a knowledge base, a folder and a page, `list` shows what bundles exist and how they are laid out, `page read` returns document text, `page search` finds documents by their words, `page broken` finds links that lead nowhere, and `page dead` finds documents nobody links to and indexes that no longer fit. Bundles are discovered from document frontmatter rather than from configuration, so adding a bundle to a project is a matter of writing an `index.md`, not editing config. A bundle is a knowledge base; the word is that of the format underneath, OKF.
 
 ## Install
 
@@ -37,7 +37,7 @@ Only `knowledge_base` gates discovery. A bundle marked with `okf_version` alone 
 
 ### `knowledge-base list [--brief]`
 
-One section per bundle: its id, its directory, its title and summary, and a tree of every directory carrying an `index.md`. The indented entries in that tree are exactly the refs `read` accepts, and the trailing number is how many documents sit directly in that directory.
+One section per bundle: its id, its directory, its title and summary, and a tree of every directory carrying an `index.md`. The indented entries in that tree are exactly the refs `folder read` accepts, and the trailing number is how many documents sit directly in that directory.
 
 `--brief` drops the titles and summaries, keeping ids, paths, counts, and the tree.
 
@@ -49,9 +49,9 @@ crunes -p run -s core knowledge-base list
 
 The filter is a flag of `crunes run`, so it stands before `knowledge-base`. An id that no bundle has is an error.
 
-### `knowledge-base read <refs...>`
+### `knowledge-base page read <refs...>` and `folder read <refs...>`
 
-Prints each named document in full, then every document those documents link to, one hop deep, in brief. A brief is the title, description, and `##` headings — enough to decide whether a full read is worth it. To get a linked document in full, pass it as a ref of its own.
+`page read` prints each named document in full, `folder read` the index of each folder. Then comes every document those documents link to, one hop deep, in brief. A brief is the title, description, and `##` headings — enough to decide whether a full read is worth it. To get a linked document in full, pass it as a ref of its own.
 
 Accepted ref forms (with or without `.md` extension):
 
@@ -63,7 +63,7 @@ Accepted ref forms (with or without `.md` extension):
 | `/specs/alpha` (or `.md`) | Bundle-absolute; resolves inside the linking document's own bundle |
 | `docs/knowledge-bases/specs/alpha` (or `.md`) | A plain filesystem path, as pasted from a search tool |
 
-If both a document file and a directory index match (such as `modules/lead.md` and `modules/lead/index.md`), the document file is resolved first.
+If both a document file and a directory index match (such as `modules/lead.md` and `modules/lead/index.md`), `page read` takes the document and `folder read` the index.
 
 A bundle-absolute ref that matches more than one bundle is reported with the full refs to choose from, ready to paste back:
 
@@ -73,12 +73,12 @@ A bundle-absolute ref that matches more than one bundle is reported with the ful
 
 A document with `knowledge_base_template: mustache` in its frontmatter is filled in from `values.json` at the root of its bundle. When a value is missing it is shown as written, with the reason above it. See `crunes docs read knowledge-base/recipes/values`.
 
-### `knowledge-base search <name> <words...>`
+### `knowledge-base page search <name> <words...>`
 
-Lists the documents that hold all the words, in their text, title, description or tags. `search --all <words...>` looks into every bundle.
+Lists the documents that hold all the words, in their text, title, description or tags. `page search --all <words...>` looks into every bundle.
 
 ```bash
-crunes -p run knowledge-base search core late parcels
+crunes -p run knowledge-base page search core late parcels
 ```
 
 ### `knowledge-base init <name> "<title>"`
@@ -89,37 +89,37 @@ Makes a knowledge base in the folder that `roots` names; with several, `--at` sa
 crunes -p run knowledge-base init core "Core knowledge" --description "How the core works."
 ```
 
-### `knowledge-base new <folder> "<title>"`
+### `knowledge-base page new <folder> "<title>"`
 
 Writes one page and its line in the index of the folder. `--description` and a text on standard input are required, `--tags a,b` is not.
 
 ```bash
-crunes -p run knowledge-base new core/specs "Orders" --description "How an order is stored." <<'END'
+crunes -p run knowledge-base page new core/specs "Orders" --description "How an order is stored." <<'END'
 An order is open, paid or cancelled.
 END
 ```
 
 The title becomes the name of the file, and the first heading. The type is the singular of the nearest folder above that is one of the common categories, such as `spec` in `specs/`, else `page`. When something is missing, or the folder is not there, it says so and writes nothing.
 
-### `knowledge-base new-folder <folder> "<title>"`
+### `knowledge-base folder new <folder> "<title>"`
 
 Makes one folder: its `index.md` with the title and the `--description`, and its line in the index above. The folder above has to be there. For a page two folders deep, chain them:
 
 ```bash
-crunes -p run knowledge-base new-folder core/auth "Sign-in" --description "How people sign in." &&
-crunes -p run knowledge-base new-folder core/auth/decisions "Decisions" --description "Why it works this way." &&
-crunes -p run knowledge-base new core/auth/decisions "Sessions" --description "Why sessions end after a day." <<'END'
+crunes -p run knowledge-base folder new core/auth "Sign-in" --description "How people sign in." &&
+crunes -p run knowledge-base folder new core/auth/decisions "Decisions" --description "Why it works this way." &&
+crunes -p run knowledge-base page new core/auth/decisions "Sessions" --description "Why sessions end after a day." <<'END'
 Somebody left a shared computer signed in.
 END
 ```
 
 There is no command that changes a page. Edit the file, and `dead` says when a line no longer fits.
 
-### `knowledge-base broken <refs...>`
+### `knowledge-base page broken <refs...>`
 
 Finds links that lead nowhere, in documents and indexes. A ref is a document, a folder with everything below it, or a bundle; `--all` looks at every bundle. A link into a bundle that this project does not have is a warning, because nobody can decide it here.
 
-### `knowledge-base dead <refs...>`
+### `knowledge-base page dead <refs...>`
 
 Finds what a reader would miss, or be told wrongly. It takes the same refs and `--all`:
 

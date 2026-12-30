@@ -10,11 +10,11 @@ tags: [find, search, navigate, context]
 
 ```bash
 crunes run knowledge-base list
-crunes run knowledge-base read core
-crunes run knowledge-base read core/specs core/specs/orders
+crunes run knowledge-base folder read core core/specs
+crunes run knowledge-base page read core/specs/orders
 ```
 
-`list` shows the knowledge bases and their folders. Reading a folder gives its index, one line for each page. Go down one index at a time and open only what fits the question; several references go into one call.
+`list` shows the knowledge bases and their folders. `folder read` gives the index of a folder, one line for each page. Go down one index at a time and open only what fits the question; several references go into one call.
 
 ## What comes with a page
 
@@ -24,7 +24,7 @@ The first line says how far to trust it: `unverified`, `machine-confirmed` or `h
 
 ## From a search
 
-Plain search tools work, because these are plain files. A path from them, with a line number behind it or not, is a reference too: `crunes run knowledge-base read docs/knowledge-bases/core/specs/orders.md:12`.
+Plain search tools work, because these are plain files. A path from them, with a line number behind it or not, is a reference too: `crunes run knowledge-base page read docs/knowledge-bases/core/specs/orders.md:12`.
 
 ## Only one knowledge base
 

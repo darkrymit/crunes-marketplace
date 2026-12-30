@@ -62,21 +62,21 @@ Configure named databases under `runes["crunes@db:db"].vars` in `.crunes/config.
 
 | Tier | Default | Allowed commands |
 |---|---|---|
-| `shape` | — | `tables`, `describe`, `counts`, `explain` (blocks `query` and `repl` row reads — intended for prod PII safety) |
+| `shape` | — | `table list`, `table describe`, `table count`, `explain` (blocks `query` and `repl` row reads — intended for prod PII safety) |
 | `read` | yes | `shape` + read-only `query` and read-only `repl` (connected via `@lib/db` `{ readOnly: true }`, needs `db.read:...`) |
 | `write` | — | `read` + `query --write`, `query --dry-run`, `repl --write` (also requires `db.connect:...` permission) |
 
 ### Schema cache
 
-`tables` and `describe` cache metadata in `@local-sqlite` (`db-schema-cache`) for `cacheTtl` seconds (default `600`) and fall back to the cached snapshot if the database is offline. Pass `--refresh` to bypass the cache for one run, or set `"cache": false` in `vars` to disable SQLite caching completely.
+`table list` and `table describe` cache metadata in `@local-sqlite` (`db-schema-cache`) for `cacheTtl` seconds (default `600`) and fall back to the cached snapshot if the database is offline. Pass `--refresh` to bypass the cache for one run, or set `"cache": false` in `vars` to disable SQLite caching completely.
 
 ## Commands
 
 ```bash
 crunes run db list                            # Configured databases (credentials masked)
-crunes run db tables [--db <name>] [--refresh]
-crunes run db describe <table> [--db <name>]  # Columns, indexes, inbound/outbound FKs, size
-crunes run db counts [tables...] [--all]      # Exact row counts
+crunes run db table list [--db <name>] [--refresh]
+crunes run db table describe <table>          # Columns, indexes, inbound/outbound FKs, size
+crunes run db table count [tables...] [--all] # Exact row counts
 crunes run db explain "SELECT ..."            # Plain EXPLAIN (never ANALYZE)
 crunes run db query "SELECT ..." [--limit 50] # Read-only by default
 crunes run db query @script.sql --dry-run     # Transaction rolled back; reports affected rows

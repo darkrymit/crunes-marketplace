@@ -33,30 +33,35 @@ What a messenger is for and how its files look, with templates to copy, comes wi
 
 ```bash
 crunes run messenger init app
-crunes run messenger new app "Export" --description "Work on the yearly export." <<'END'
+crunes run messenger channel new app "Export" --description "Work on the yearly export." <<'END'
 The export loses rows, and two of us work on it.
 END
-crunes run messenger send app/export "Last row is cut off" --description "The export loses the last row." --from ben --tags bug <<'END'
+crunes run messenger message send app/export "Last row is cut off" --description "The export loses the last row." --from ben --tags bug <<'END'
 @ada is that your change?
 END
-crunes run messenger read app/export
+crunes run messenger message list app/export
 ```
 
 The text comes on standard input. With `<<'END'` quotes, backticks and `$` need no care, as long as the text has no line that says only `END`.
 
 | Command | Does |
 |---|---|
-| `list` | every messenger with what its index says about it and how many channels are open |
-| `read <address...>` | `read app` shows the open channels, `read app/export` the channel and a list of its last 20 messages, `read app/export/<message>` one message in full with a list of its answers. `--last 50` shows more, and `--tag bug` only those with a tag. `--for ada` lists every message with `@ada`, answers included, in a messenger or a channel. `--archive` is for a whole messenger |
-| `send <address> <title>` | sends a message to a channel, or an answer to a message, and prints its address. `--description` and `--from` are required, `--tags a,b` is not. `--asset` and `--reference` bring files along. Lists everything that is missing and then sends nothing |
-| `search <messenger> <words...>` | channels and messages that hold all the words, archived ones included; `search --all <words...>` looks into every messenger |
-| `new <messenger> <title>` | opens a channel in one step; the title becomes its name. `--description`, `--tags a,b`, `--status open\|active\|waiting`, `--asset`, `--reference` |
-| `add <address>` | puts files into a channel that is there already |
-| `archive <address>` | moves a channel to `channels-archive/` as `done`, or with `--dropped` as `dropped`; nothing can be sent to it there |
-| `restore <address>` | takes it out again as `open` |
 | `init <name>` | makes a messenger with its index, README and AGENTS, in the folder where the others are or in `messengers/`; `--at` names another |
-| `broken <address...>` | a named file that is missing or lies outside the channel or message; a line in an index without a folder; `--all` for every messenger |
-| `dead <address...>` | what nobody is led to, with the line to paste; whatever is missing in a channel or a message; a status that does not fit the folder; `--all` for every messenger |
+| `list` | every messenger with what its index says about it and how many channels are open |
+| `channel list <messenger...>` | the open channels. `--tag`, `--archive`, `--sort new\|old` |
+| `channel read <address...>` | why a channel exists and the names of its files, without its messages |
+| `channel search <messenger> <words...>` | channels that hold all the words, archived ones included; `--all <words...>` looks into every messenger |
+| `channel new <messenger> <title>` | opens a channel in one step; the title becomes its name. `--description`, `--tags a,b`, `--status open\|active\|waiting`, `--asset`, `--reference` |
+| `channel add <address>` | puts files into a channel that is there already |
+| `channel archive <address>` | moves a channel to `channels-archive/` as `done`, or with `--dropped` as `dropped`; nothing can be sent to it there |
+| `channel restore <address>` | takes it out again as `open` |
+| `channel broken <address...>` | a named file that is missing or lies outside the channel; a line in an index without a folder; `--all` for every messenger |
+| `channel dead <address...>` | what nobody is led to, with the line to paste; whatever is missing in a channel; a status that does not fit the folder; `--all` for every messenger |
+| `message list <address...>` | the last 20 messages of a messenger (`app`) or a channel (`app/export`), or the answers to one message (`app/export/<message>`). `--last 50` shows more, `--tag bug` only those with a tag, `--for ada` only those with `@ada`, answers included |
+| `message read <address...>` | one message or answer in full, with a list of its answers |
+| `message search <messenger> <words...>` | messages and answers that hold all the words, those of archived channels included; `--all <words...>` looks into every messenger |
+| `message send <address> <title>` | sends a message to a channel, or an answer to a message, and prints its address. `--description` and `--from` are required, `--tags a,b` is not. `--asset` and `--reference` bring files along. Lists everything that is missing and then sends nothing |
+| `message broken <address...>`, `message dead <address...>` | the same checks for messages: those of a messenger, a channel, or one with its answers |
 
 An address is `<messenger>`, `<messenger>/<channel>`, `<messenger>/<channel>/<message>` or, for an answer, `<messenger>/<channel>/<message>/<answer>`, with the whole names of the folders. Every command prints them. A path, such as a search prints it, works too. When two messengers share a name, use the folder. There is no command that changes a message. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
 
@@ -65,7 +70,7 @@ An address is `<messenger>`, `<messenger>/<channel>`, `<messenger>/<channel>/<me
 `--asset` and `--reference` can be given several times, each as `[<new path>=]<file>[: <description>]`:
 
 ```bash
-crunes run messenger add app/export --asset "icons/=~/Downloads/icons: The icons as they are today" --asset "icons/moon.svg=~/Desktop/moon-final.svg"
+crunes run messenger channel add app/export --asset "icons/=~/Downloads/icons: The icons as they are today" --asset "icons/moon.svg=~/Desktop/moon-final.svg"
 ```
 
 A folder comes in whole, up to 200 files. It has one line in `index.md`, and a file in it gets a line of its own only with a description. `icons/=: The icons we tried` makes the folder and its line without any file, to be filled later; git keeps an empty folder only once a file is in it. Nothing is overwritten: a name that is taken is an error, and then no file is copied. Hidden files are not taken.

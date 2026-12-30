@@ -12,7 +12,7 @@ A tracker is a folder whose `index.md` says `tracker: <name>`, and a task is a f
 
 ## Copies on purpose
 
-`src/items.js`, `src/commands.js` and `src/write.js` are the same in `notepad`, `tracker` and `messenger`, because each plugin is installed alone. Change them in one and copy them to the others; tests compare them. A library would have to be kept up with versions and an install of its own, and that costs more than the copies as long as they bother nobody.
+`src/items.js`, `src/commands.js` and `src/write.js` are the same in `notepad`, `tracker`, `messenger` and `workspace`, because each plugin is installed alone. Change them in one and copy them to the others; tests compare them. A library would have to be kept up with versions and an install of its own, and that costs more than the copies as long as they bother nobody.
 
 ## Front matter by hand
 

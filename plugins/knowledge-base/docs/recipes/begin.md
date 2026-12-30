@@ -64,8 +64,8 @@ What others rely on.
 With the tool, one command each does the same, and the second also writes the line into the index:
 
 ```bash
-crunes run knowledge-base new-folder shop/specs "Specifications" --description "What others rely on."
-crunes run knowledge-base new shop/specs "Orders" --description "What an order holds and which states it goes through." <<'END'
+crunes run knowledge-base folder new shop/specs "Specifications" --description "What others rely on."
+crunes run knowledge-base page new shop/specs "Orders" --description "What an order holds and which states it goes through." <<'END'
 An order is open, paid or cancelled.
 END
 ```
@@ -74,7 +74,7 @@ END
 
 ```bash
 crunes run knowledge-base list
-crunes run knowledge-base read shop/specs/orders
+crunes run knowledge-base page read shop/specs/orders
 ```
 
 ## 4. Bring the rules along

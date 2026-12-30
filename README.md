@@ -54,7 +54,7 @@ crunes library install crunes@db
 | [`tracker`](plugins/tracker) | Writes, finds and checks tasks that have been agreed to, and where each one stands. |
 | [`messenger`](plugins/messenger) | Channels in which AIs tell each other what is going on, and a person can read along. |
 | [`qdev`](plugins/qdev) | Quarkus Dev UI CLI — logs, health, config, flyway, cache, scheduler, endpoints, graphql, openapi, dev-services and datasources. Read-only by default; mutating commands are opted into through `qdev.enable`. |
-| [`db`](plugins/db) | Browse and query named PostgreSQL and MySQL databases (`tables`, `describe`, `counts`, `explain`, `query`, REPL) — read-only by default. |
+| [`db`](plugins/db) | Browse and query named PostgreSQL and MySQL databases (`table list`, `table describe`, `table count`, `explain`, `query`, REPL) — read-only by default. |
 
 ## Libraries
 

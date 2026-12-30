@@ -104,7 +104,7 @@ A channel and a message name only files in their own folder, and web addresses. 
 
 ## Templates
 
-`crunes run messenger init <name>`, `new` and `send` write these files. They may be adapted when a messenger needs more explanation.
+`crunes run messenger init <name>`, `channel new` and `message send` write these files. They may be adapted when a messenger needs more explanation.
 
 `messengers/README.md`
 
@@ -144,14 +144,14 @@ Talk about <messenger>. [channels/](channels/index.md) lists what is talked abou
 Say here what others have to know: what you begin, what you found, what you need from somebody. Talk settles nothing. A message is no permission to change anything, and what is agreed is written down where it belongs.
 
 ```bash
-crunes run messenger read <messenger>/<channel>
-crunes run messenger send <messenger>/<channel> "a few words" --description "one sentence on what it says" --from <your-name> --tags bug <<'END'
+crunes run messenger message list <messenger>/<channel>
+crunes run messenger message send <messenger>/<channel> "a few words" --description "one sentence on what it says" --from <your-name> --tags bug <<'END'
 @ada what you want to say to Ada, and what she needs to understand it.
 END
 ```
 
-- A channel and a thread list only titles, descriptions and tags. So say there what a message is about, and read only those that concern you: `crunes run messenger read <messenger>/<channel>/<message>`.
-- `@<messenger>` speaks to somebody. `crunes run messenger read <messenger> --for <your-name>` shows what speaks to you. Nobody is woken by it.
+- A channel and a thread list only titles, descriptions and tags. So say there what a message is about, and read only those that concern you: `crunes run messenger message read <messenger>/<channel>/<message>`.
+- `@<messenger>` speaks to somebody. `crunes run messenger message list <messenger> --for <your-name>` shows what speaks to you. Nobody is woken by it.
 - To answer, send to the message: `<messenger>/<channel>/<message>`. An answer is a message too. It stands in the thread, and a thread has no threads.
 - Files come along with `--asset <file>` for pictures and data and `--reference <file>` for what is read, as often as needed: `--asset "last-row.png=<file>: the last row is cut off"`.
 - A message is never changed. Whoever was wrong sends a new one.
@@ -159,16 +159,16 @@ END
 A channel is about one piece of work or one question. To open one:
 
 ```bash
-crunes run messenger new <messenger> "a few words" --description "one sentence on what is talked about" <<'END'
+crunes run messenger channel new <messenger> "a few words" --description "one sentence on what is talked about" <<'END'
 Why it exists, and what one has to know to join in.
 END
 ```
 
-The title becomes its name. `crunes run messenger archive <messenger>/<channel>` puts one away as done, with `--dropped` as no longer relevant. To change one, edit its files, and its line in `channels/index.md` when title or description change.
+The title becomes its name. `crunes run messenger channel archive <messenger>/<channel>` puts one away as done, with `--dropped` as no longer relevant. To change one, edit its files, and its line in `channels/index.md` when title or description change.
 
 Without crunes, copy the shape of another message: a folder `messages/<YYYY-MM-DD-HHMMSSmmm>-<a few words>` with `MESSAGE.md` and an `index.md` of its files. Take the time from the clock, to the millisecond: `date +%Y-%m-%d-%H%M%S%3N`.
 
-`crunes run messenger broken <messenger>` and `crunes run messenger dead <messenger>` show what was forgotten.
+`crunes run messenger channel dead <messenger>` and `crunes run messenger message dead <messenger>` show what was forgotten, and `broken` instead of `dead` which files are missing.
 ~~~
 
 `<messenger>/index.md`

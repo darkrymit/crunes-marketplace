@@ -12,7 +12,7 @@ Project plugin built on the [`@lib/db` library](/modules/db.md) so repositories 
 
 ## Commands & safety
 
-- `list`, `tables`, `describe`, `counts`, `explain`, `query` (`--write`, `--dry-run`, `@file`), and interactive `repl` (`/tables`, `/describe`, `/use`).
+- `list`, `table list`, `table describe`, `table count`, `explain`, `query` (`--write`, `--dry-run`, `@file`), and interactive `repl` (`/tables`, `/describe`, `/use`).
 - Manifest grants zero `db.read` or `db.connect` permissions by default: each project opts in per database via `crunes permissions allow crunes@db:db 'db.read:...'` (or `db.connect:...` for writes).
 - `query` uses `db.connect(url, { readOnly: true })` unless `--write` is passed on a database with `access: "write"` and `db.connect` permission.
 - Schema metadata can be cached in `@local-sqlite::db-schema-cache` (`vars.cache`, `vars.cacheTtl`).

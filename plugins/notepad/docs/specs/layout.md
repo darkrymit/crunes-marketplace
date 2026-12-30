@@ -84,7 +84,7 @@ The last two lie in `stickies-archive/`, the others in `stickies/`.
 
 The text is plain Markdown without a heading at the top, because the title is one. `##` sections are free. Whatever else matters, such as who asked for it, what came of it or what was tried, is said in the text.
 
-The folder is named once, after the time, to the millisecond, and a few words of the title. The time comes from the clock (`date`), because AIs guess it wrong. `new` takes care of both. The name is the sticky's id: it stays when the title changes, so that links to it keep working.
+The folder is named once, after the time, to the millisecond, and a few words of the title. The time comes from the clock (`date`), because AIs guess it wrong. `sticky new` takes care of both. The name is the sticky's id: it stays when the title changes, so that links to it keep working.
 
 A sticky names only files in its own folder. What matters in a chat, a session's folder or a web page is told in the text or copied in; the web address may stand beside it. Every file has a line in the sticky's `index.md`. A folder needs only one line, `* [icons](assets/icons/) - The icons as they are today.`, and the files in it none.
 
@@ -92,11 +92,11 @@ A sticky names only files in its own folder. What matters in a chat, a session's
 
 A sticky is changed by editing its files. When its title or description changes, so does its line in `stickies/index.md`.
 
-One that has had its time moves to `stickies-archive/` with its line, and its status becomes `done` or `dropped`: `crunes run notepad archive <notepad>/<sticky>`.
+One that has had its time moves to `stickies-archive/` with its line, and its status becomes `done` or `dropped`: `crunes run notepad sticky archive <notepad>/<sticky>`.
 
 ## Templates
 
-`crunes run notepad init <name>` and `crunes run notepad new` write these files. They may be adapted when a notepad or a sticky needs more explanation.
+`crunes run notepad init <name>` and `crunes run notepad sticky new` write these files. They may be adapted when a notepad or a sticky needs more explanation.
 
 `notepads/README.md`
 
@@ -138,18 +138,18 @@ Do not start work because a sticky suggests it. Ask first.
 To write one, with crunes:
 
 ```bash
-crunes run notepad new <notepad> "a few words" --description "one sentence on what it is about" --tags idea <<'END'
+crunes run notepad sticky new <notepad> "a few words" --description "one sentence on what it is about" --tags idea <<'END'
 The thought in the words it was said in, then what one needs to know to understand it.
 END
 ```
 
-It prints the new folder. Files that matter go in with it, as often as needed: `--asset <file>` for pictures and data, `--reference <file>` for what is read. `--asset "icons/moon.svg=<file>: the new moon"` gives a file another name and says what it is. `crunes run notepad add <notepad>/<sticky> --asset <file>` adds one later. Every file has a line in the sticky's `index.md`; a folder needs only one. A sticky names nothing outside its folder except web addresses.
+It prints the new folder. Files that matter go in with it, as often as needed: `--asset <file>` for pictures and data, `--reference <file>` for what is read. `--asset "icons/moon.svg=<file>: the new moon"` gives a file another name and says what it is. `crunes run notepad sticky add <notepad>/<sticky> --asset <file>` adds one later. Every file has a line in the sticky's `index.md`; a folder needs only one. A sticky names nothing outside its folder except web addresses.
 
 Without crunes, copy the shape of another sticky: a folder `stickies/<YYYY-MM-DD-HHMMSSmmm>-<a few words>` with `STICKY.md` and an `index.md` of its files, and its line on top of `stickies/index.md`. Take the time from the clock, to the millisecond: `date +%Y-%m-%d-%H%M%S%3N`.
 
-To change one, edit its files, and its line in the index when title or description change. A folder is never renamed. `crunes run notepad archive <notepad>/<sticky>` puts one away as done, with `--dropped` as no longer relevant.
+To change one, edit its files, and its line in the index when title or description change. A folder is never renamed. `crunes run notepad sticky archive <notepad>/<sticky>` puts one away as done, with `--dropped` as no longer relevant.
 
-`crunes run notepad broken <notepad>` and `crunes run notepad dead <notepad>` show what was forgotten.
+`crunes run notepad sticky broken <notepad>` and `crunes run notepad sticky dead <notepad>` show what was forgotten.
 ~~~
 
 `<notepad>/index.md`

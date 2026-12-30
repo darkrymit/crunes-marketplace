@@ -39,7 +39,7 @@ describe('knowledge-base (E2E isolate)', () => {
       assert.match(listOut, /Bundle one/)
       assert.match(listOut, /Bundle two-docs/)
       assert.doesNotMatch(listOut, /could not search/)
-      assert.match(runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'read', 'two-docs']), /Text of two-docs/)
+      assert.match(runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'folder', 'read', 'two-docs']), /Text of two-docs/)
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true })
     }
@@ -49,7 +49,7 @@ describe('knowledge-base (E2E isolate)', () => {
     const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../.crunes-package/manifest.json'), 'utf8'))
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crunes-knowledge-base-template-'))
     const write = (file, text) => { fs.mkdirSync(path.dirname(path.join(tmp, file)), { recursive: true }); fs.writeFileSync(path.join(tmp, file), text) }
-    const read = (...refs) => runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'read', ...refs])
+    const read = (...refs) => runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'page', 'read', ...refs])
     try {
       fs.cpSync(srcDir, path.join(tmp, '.crunes', 'runes', 'knowledge-base'), { recursive: true })
       write('.crunes/config.json', JSON.stringify({ runes: { 'knowledge-base': { vars: manifest.runes['knowledge-base'].vars, run: { command: '.crunes/runes/knowledge-base/index.rune.js', permissions: asProjectRune(manifest) } } } }))
@@ -92,7 +92,7 @@ describe('knowledge-base (E2E isolate)', () => {
       fs.writeFileSync(path.join(tmp, '.crunes/config.json'), JSON.stringify({ plugins: each(() => true) }))
       fs.writeFileSync(path.join(tmp, 'store/packages.json'), JSON.stringify({ format: '1', plugins: each(name => ({ version: '0', path: path.join(plugins, name) })), libraries: {} }))
 
-      for (const check of ['broken', 'dead']) assert.match(crunes('run', 'knowledge-base', check, '--all'), /✓/)
+      for (const check of ['broken', 'dead']) assert.match(crunes('run', 'knowledge-base', 'page', check, '--all'), /✓/)
       const pages = JSON.parse(crunes('docs', 'read', ...withPages.map(name => `${name}/*/*`), '--format', 'json'))
       const files = withPages.flatMap(name => fs.readdirSync(path.join(plugins, name, 'docs'), { recursive: true }).filter(f => f.endsWith('.md') && !f.endsWith('index.md')))
       assert.equal(pages.length, files.length)
@@ -103,7 +103,7 @@ describe('knowledge-base (E2E isolate)', () => {
         assert.doesNotMatch(text.replace(/~~~[\s\S]*?~~~|```[\s\S]*?```|`[^`\n]*`/g, ''), /\]\(knowledge-base:/, `${reference} has its links as references`)
       }
       assert.match(pages.find(p => p.reference === 'knowledge-base/recipes/begin').text, /folders of this project: `docs\/knowledge-bases`/)
-      assert.match(pages.find(p => p.reference === 'knowledge-base/recipes/links').text, /knowledge-base broken --all/)
+      assert.match(pages.find(p => p.reference === 'knowledge-base/recipes/links').text, /knowledge-base page broken --all/)
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true })
     }
@@ -126,29 +126,29 @@ describe('knowledge-base (E2E isolate)', () => {
 
       const kept = files()
       for (const [input, args, says] of [
-        ['x', ['new', 'app/auth/decisions', 'Sessions', '--description', 'x'], /no folder app\/auth\. Make it first:\s+crunes run knowledge-base new-folder app\/auth /],
-        ['', ['new-folder', 'app/auth/decisions', 'Decisions', '--description', 'x'], /no folder app\/auth\. Make it first/],
-        ['', ['new', 'app'], /a title[\s\S]*--description[\s\S]*the text/], ['', ['new-folder', 'app/Two Words'], /small letters[\s\S]*a title[\s\S]*--description/],
-        ['x', ['new', 'app', 'Index', '--description', 'x'], /meaning of its own/], ['x', ['new', 'app', 'Привіт', '--description', 'x'], /a letter from a to z/],
-        ['x', ['new', 'moon', 'X', '--description', 'x'], /not found\. Known bundles: app/], ['', ['new-folder', 'app', 'X', '--description', 'x'], /names no folder/],
+        ['x', ['page', 'new', 'app/auth/decisions', 'Sessions', '--description', 'x'], /no folder app\/auth\. Make it first:\s+crunes run knowledge-base folder new app\/auth /],
+        ['', ['folder', 'new', 'app/auth/decisions', 'Decisions', '--description', 'x'], /no folder app\/auth\. Make it first/],
+        ['', ['page', 'new', 'app'], /a title[\s\S]*--description[\s\S]*the text/], ['', ['folder', 'new', 'app/Two Words'], /small letters[\s\S]*a title[\s\S]*--description/],
+        ['x', ['page', 'new', 'app', 'Index', '--description', 'x'], /meaning of its own/], ['x', ['page', 'new', 'app', 'Привіт', '--description', 'x'], /a letter from a to z/],
+        ['x', ['page', 'new', 'moon', 'X', '--description', 'x'], /not found\. Known bundles: app/], ['', ['folder', 'new', 'app', 'X', '--description', 'x'], /names no folder/],
       ]) { const r = run(input, ...args); assert.ok(r.failed && says.test(r.text), args.join(' ') + r.text) }
       assert.deepEqual(files(), kept)
 
       const ok = r => { assert.equal(r.failed, false, r.text); return r.text }
-      ok(run('', 'new-folder', 'app/auth', 'Sign-in', '--description', 'How people sign in.'))
-      ok(run('', 'new-folder', 'app/auth/decisions', 'Decisions', '--description', 'Why it works this way.'))
-      assert.match(ok(run('Ends `daily`: "always" $now.\n\n## Why\n\nA shared computer.', 'new', 'app/auth/decisions', 'Sessions: one day', '--description', 'Why: they end.', '--tags', 'Auth, #login')), /app\/auth\/decisions\/sessions-one-day /)
+      ok(run('', 'folder', 'new', 'app/auth', 'Sign-in', '--description', 'How people sign in.'))
+      ok(run('', 'folder', 'new', 'app/auth/decisions', 'Decisions', '--description', 'Why it works this way.'))
+      assert.match(ok(run('Ends `daily`: "always" $now.\n\n## Why\n\nA shared computer.', 'page', 'new', 'app/auth/decisions', 'Sessions: one day', '--description', 'Why: they end.', '--tags', 'Auth, #login')), /app\/auth\/decisions\/sessions-one-day /)
       assert.equal(text('auth/decisions/sessions-one-day.md'), '---\ntype: decision\ntitle: "Sessions: one day"\ndescription: "Why: they end."\ntags: [auth, login]\n---\n# Sessions: one day\n\nEnds `daily`: "always" $now.\n\n## Why\n\nA shared computer.\n')
       assert.equal(text('auth/decisions/index.md'), '# Decisions\n\nWhy it works this way.\n\n* [Sessions: one day](/auth/decisions/sessions-one-day.md) - Why: they end.\n')
-      ok(run('# Overview\n\nAll of it.', 'new', 'app/auth', 'Overview', '--description', 'The whole.'))
+      ok(run('# Overview\n\nAll of it.', 'page', 'new', 'app/auth', 'Overview', '--description', 'The whole.'))
       assert.equal(text('auth/index.md'), '# Sign-in\n\nHow people sign in.\n\n* [Overview](/auth/overview.md) - The whole.\n* [Decisions](/auth/decisions/) - Why it works this way.\n')
       assert.match(text('auth/overview.md'), /^---\ntype: page\n[\s\S]*---\n# Overview\n\nAll of it\.\n$/)
-      ok(run('x', 'new', 'docs/knowledge-bases/app', 'Start', '--description', 'Where to begin.'))
-      ok(run('', 'new-folder', 'app/specs', 'Specs', '--description', 'Facts.'))
+      ok(run('x', 'page', 'new', 'docs/knowledge-bases/app', 'Start', '--description', 'Where to begin.'))
+      ok(run('', 'folder', 'new', 'app/specs', 'Specs', '--description', 'Facts.'))
       assert.equal(text('index.md'), '---\nknowledge_base: app\n---\n# App\n\nThe app.\n\n## Categories\n\n* [Sign-in](/auth/) - How people sign in.\n* [Specs](/specs/) - Facts.\n\n## Documents\n\n* [Start](/start.md) - Where to begin.\n\n## About this knowledge base\n\n* [README](README.md) - For people.\n')
-      assert.match(run('x', 'new', 'app', 'Start!', '--description', 'x').text, /app\/start is there already/)
-      assert.match(run('', 'new-folder', 'app/specs', 'Specs', '--description', 'x').text, /app\/specs is there already/)
-      for (const check of ['broken', 'dead']) ok(run('', check, '--all'))
+      assert.match(run('x', 'page', 'new', 'app', 'Start!', '--description', 'x').text, /app\/start is there already/)
+      assert.match(run('', 'folder', 'new', 'app/specs', 'Specs', '--description', 'x').text, /app\/specs is there already/)
+      for (const check of ['broken', 'dead']) ok(run('', 'page', check, '--all'))
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true })
     }
@@ -186,12 +186,12 @@ describe('knowledge-base (E2E isolate)', () => {
       const strong = t => t.match(/^\*\*(?:OKF|KB|EXT).*$/gm)
       assert.deepEqual(strong(copy), strong(layout))
 
-      for (const check of ['broken', 'dead']) ok(run('', check, '--all'))
-      ok(run('', 'new-folder', 'app/decisions', 'Decisions', '--description', 'Why.'))
-      ok(run('x', 'new', 'app/decisions', 'First', '--description', 'x'))
+      for (const check of ['broken', 'dead']) ok(run('', 'page', check, '--all'))
+      ok(run('', 'folder', 'new', 'app/decisions', 'Decisions', '--description', 'Why.'))
+      ok(run('x', 'page', 'new', 'app/decisions', 'First', '--description', 'x'))
       ok(run('', 'init', 'other', 'Other', '--description', 'Another.'))
       assert.match(text('index.md'), /\(app\/index\.md\).*\n\* \[Other\]\(other\/index\.md\) - Another\.\n$/)
-      for (const check of ['broken', 'dead']) ok(run('', check, '--all'))
+      for (const check of ['broken', 'dead']) ok(run('', 'page', check, '--all'))
       assert.match(run('', 'init', 'app', 'x', '--description', 'x').text, /app is there already/)
 
       config({ runes: { 'crunes@knowledge-base:knowledge-base': { vars: { roots: ['docs/knowledge-bases', 'engine/docs'] } } } })
@@ -260,44 +260,48 @@ describe('knowledge-base (E2E isolate)', () => {
       assert.match(listOut, /sample\/notes/)
       assert.doesNotMatch(listOut, /vendored/i)
 
-      const indexOut = runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'read', 'sample/notes'])
+      const indexOut = runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'folder', 'read', 'sample/notes'])
       assert.match(indexOut, /First Note/)
 
-      assert.match(runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'read', './docs/knowledge-bases/sample/notes/first.md']), /Body text\./)
-
-      const readOut = runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'read', 'sample/notes/first.md'])
-      assert.match(readOut, /Body text\./)
-
-      const brokenOut = runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'broken', '--all'])
-      assert.match(brokenOut, /All links valid/)
-
-      const deadOut = runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'dead', '--all'])
-      assert.match(deadOut, /All 2 document\(s\) are referenced/)
+      assert.match(runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'page', 'read', './docs/knowledge-bases/sample/notes/first.md']), /Body text\./)
 
       const fails = (...args) => { try { runCrunes(tmp, ['-p', 'run', 'knowledge-base', ...args]) } catch (e) { return e.stdout + e.stderr } assert.fail(`${args.join(' ')} found nothing`) }
+      assert.match(fails('page', 'read', 'sample/notes'), /sample\/notes is a folder\. Read it: knowledge-base folder read sample\/notes/)
+      assert.match(fails('folder', 'read', 'sample/notes/first'), /is a page\. Read it: knowledge-base page read sample\/notes\/first/)
+      assert.match(runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'page']), /search[\s\S]*broken/)
+
+      const readOut = runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'page', 'read', 'sample/notes/first.md'])
+      assert.match(readOut, /Body text\./)
+
+      const brokenOut = runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'page', 'broken', '--all'])
+      assert.match(brokenOut, /All links valid/)
+
+      const deadOut = runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'page', 'dead', '--all'])
+      assert.match(deadOut, /All 2 document\(s\) are referenced/)
+
       const put = (file, text) => fs.writeFileSync(path.join(bundleDir, file), text, 'utf8')
-      const found = runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'search', 'sample', 'BODY', 'test'])
+      const found = runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'page', 'search', 'sample', 'BODY', 'test'])
       assert.match(found, /1 found[\s\S]*\*\*First Note\*\* - A sample note[\s\S]*sample\/notes\/first\.md[\s\S]*#test/)
-      assert.match(runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'search', '--all', 'body', 'moon']), /Nothing holds all of: body, moon/)
-      assert.match(fails('search', 'moon', 'x'), /No knowledge base "moon"\. Known: sample/)
-      assert.match(fails('search', 'sample'), /Say where and what/)
-      for (const check of ['broken', 'dead']) assert.match(fails(check), /or --all/)
+      assert.match(runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'page', 'search', '--all', 'body', 'moon']), /Nothing holds all of: body, moon/)
+      assert.match(fails('page', 'search', 'moon', 'x'), /No knowledge base "moon"\. Known: sample/)
+      assert.match(fails('page', 'search', 'sample'), /Say where and what/)
+      for (const check of ['broken', 'dead']) assert.match(fails('page', check), /or --all/)
 
       put('README.md', 'For people.\n')
       put('notes/index.md', '# Notes\n\nOther notes.\n\n* [first](/notes/first.md) - Something else.\n\nSee [the top](/index.md).\n')
       put('notes/lost.md', '---\ntype: note\n---\nSee [gone](/notes/gone.md) and [far](knowledge-base:elsewhere/x.md).\n')
-      const broken = fails('broken', 'sample')
+      const broken = fails('page', 'broken', 'sample')
       assert.match(broken, /sample\/notes\/lost\.md: \/notes\/gone\.md[\s\S]*elsewhere[\s\S]*1 error, 1 warning/)
-      const dead = fails('dead', '--all')
+      const dead = fails('page', 'dead', '--all')
       for (const says of [/README\.md: unreferenced/, /lost\.md: unreferenced/, /lost\.md: no title/, /lost\.md: no description/, /first\.md: its line in sample\/notes\/index\.md says something else\. Now:\s+\* \[first\]\(\/notes\/first\.md\) - A sample note/, /sample\/notes: its line in sample\/index\.md says something else\. Now:\s+\* \[notes\]\(\/notes\/index\.md\) - Other notes\./]) assert.match(dead, says)
       assert.doesNotMatch(dead, /README\.md: no/)
       put('notes/odd.md', '---\ntitle: Time: 9:30\ndescription: x\n---\n')
-      const odd = fails('dead', 'sample/notes/odd')
+      const odd = fails('page', 'dead', 'sample/notes/odd')
       assert.ok(/odd\.md: front matter that cannot be read/.test(odd) && !/no title/.test(odd), odd)
-      const one = fails('dead', 'sample/notes/first')
+      const one = fails('page', 'dead', 'sample/notes/first')
       assert.ok(/1 error/.test(one) && !/lost/.test(one), one)
       put('notes/lost.md', '---\ntype: note\n---\nSee [far](knowledge-base:elsewhere/x.md).\n')
-      assert.match(runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'broken', 'sample/notes']), /1 warning/)
+      assert.match(runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'page', 'broken', 'sample/notes']), /1 warning/)
       assert.equal(runCrunes(tmp, ['-p', 'run', 'knowledge-base', 'list']).match(/first/g), null)
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true })

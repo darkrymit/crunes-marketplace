@@ -10,23 +10,24 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
 const unseen = problems => (problems.length ? `\n\nCould not look into:\n${problems.map(p => `- ${p}`).join('\n')}` : '')
 
 /**
- * The five commands that read, for one kind of folder. `kind` says what it is called and how it is laid out:
+ * The commands that read, for one kind of folder: `list` shows the folders themselves, `items` has the commands about
+ * what lies in them. `kind` says what it is called and how it is laid out:
  * - `key`: the front matter field of index.md that makes a folder one of these, also its name in messages
  * - `main`, `items`: the main file of an item, and the folder open items lie in; closed ones lie in `<items>-archive`
- * - `one`, `note`: the word for a single item, and what is said above one that is read
- * - `groups(items)`: headings with their items, for open ones read in the order of their index
- * Some kinds hold more folders in an item, such as the messages of a channel:
- * - `inner`: the folder they lie in, which is not listed among the files of the item
- * - `more(s)`: what is said about them where the item is listed
- * - `show(s, rest, parsed, text)`: the item with them, or the one that `rest`, the end of the address, means
- * - `within(s, words)`: those that hold the words
- * - `faults(s)`: `{ broken, dead }`, what is wrong with them
- * `find` and `chosen` come along for the commands that write.
+ * - `one`, `note`: the word for a single item, which is also its command, and what is said above one that is read
+ * - `groups(items)`: headings with their items, for open ones listed in the order of their index
+ * Some kinds need more:
+ * - `inner`, `more(s)`: a folder in an item with commands of its own, such as the messages of a channel, and what is said about it where the item is listed
+ * - `skip`: folders beside those of the items whose own folders are never looked into, and `beside(b)`: what is said of them where the folder is listed
+ * - `free`: what lies in an item outside references/ and assets/ is nobody's business here
+ * The rest comes along for other commands.
  */
 export function commands(kind) {
-  const { key, main, items: open, one, note, groups, inner, more = () => '', show, within, faults: inside } = kind
+  const { key, main, items: open, one, note, groups, inner, more = () => '', skip = [], beside, free } = kind
   const folders = [open, `${open}-archive`]
   const title = s => `${s.title || s.id}`
+  /** The files of an item that have to be listed in it. */
+  const mine = s => (free ? s.files.filter(f => f === main || f === 'index.md' || /^(?:references|assets)\//.test(f)) : s.files)
 
   /** One glob for each root, spelled exactly as it is granted: crunes compares a glob with the grants letter by letter. */
   async function find() {
@@ -36,7 +37,7 @@ export function commands(kind) {
     const problems = roots.length ? [] : ['The setting `roots` names no folder']
     for (const root of roots) {
       let files
-      try { files = (await fs.glob(`${root}/**`, { ignore: ['**/node_modules/**'] })).map(f => f.replace(/\\/g, '/')).sort() } catch (e) { problems.push(`${root}/**: ${e?.message ?? e}`); continue }
+      try { files = (await fs.glob(`${root}/**`, { ignore: ['**/node_modules/**', ...skip.map(f => `**/${f}/*/**`)] })).map(f => f.replace(/\\/g, '/')).sort() } catch (e) { problems.push(`${root}/**: ${e?.message ?? e}`); continue }
       // The upper ones first: nothing below a folder that was found is another one, and it can hold very many files.
       for (const file of files.filter(f => f.endsWith('/index.md') && !/\/(?:references|assets)\//.test(f)).sort((a, b) => a.split('/').length - b.split('/').length)) {
         const dir = parent(file)
@@ -94,8 +95,8 @@ export function commands(kind) {
 
   const everyItem = all => all.flatMap(b => b.parts.flatMap(p => p.items))
 
-  /** What an address means: `{ b }` for a whole folder, `{ b, s }` for one item. It is `<name>`, `<name>/<item>` with the whole name of the item's folder, or a path as a search prints it. */
-  function resolve(all, ref) {
+  /** What an address means: `{ b }` for a whole folder, `{ b, s }` for one item. It is `<name>`, `<name>/<item>` with the whole name of the item's folder, or a path as a search prints it. Only with `deep` may it go on into `inner`, and `rest` is that end of it. */
+  function resolve(all, ref, deep) {
     const want = String(ref).trim().replace(/\\/g, '/').replace(/^\.\//, '').replace(/(\.md):\d+(:.*)?$/, '$1').replace(/\/+$/, '')
     const at = [...all].sort((a, b) => b.dir.length - a.dir.length).find(b => `/${want}/`.includes(`/${b.dir}/`))
     const [name, ...more] = want.split('/')
@@ -107,12 +108,14 @@ export function commands(kind) {
     if (folders.includes(rest[0])) rest.shift()
     if (!rest.length || rest[0] === 'index.md') return { b }
     const s = everyItem([b]).find(s => s.id === rest[0])
-    return s ? { b, s, rest: rest.slice(1) } : { error: `${ref}: no ${one} in ${b.name} is called ${rest[0]}. See: crunes run ${key} read ${b.name}` }
+    if (!s) return { error: `${ref}: no ${one} in ${b.name} is called ${rest[0]}. See: crunes run ${key} ${one} list ${b.name}` }
+    if (inner && !deep && rest[1] && ![main, 'index.md', 'references', 'assets'].includes(rest[1])) return { error: `${ref} leads into the ${inner} of ${address(s)}. Name only the ${one}.` }
+    return { b, s, rest: rest.slice(1) }
   }
 
   /** All addresses at once, or an error that says everything that is wrong with them. */
-  function resolved(all, refs, problems) {
-    const hits = [].concat(refs).map(ref => resolve(all, ref))
+  function resolved(all, refs, problems, deep) {
+    const hits = [].concat(refs).map(ref => resolve(all, ref, deep))
     const wrong = hits.filter(h => h.error)
     if (wrong.length) throw new Error(wrong.map(h => h.error).join('\n') + unseen(problems))
     return hits
@@ -123,14 +126,14 @@ export function commands(kind) {
 
   async function list() {
     const { all, problems, roots } = await find()
-    const lines = all.map(b => {
+    const lines = await Promise.all(all.map(async b => {
       const says = intro(b.index)
-      return `- **${b.name}** (${count(b.parts[0].items.length, one, open)})${says ? ` - ${says}` : ''}\n  ${b.dir}/`
-    })
+      return `- **${b.name}** (${beside ? `${await beside(b)}, ` : ''}${count(b.parts[0].items.length, one, open)})${says ? ` - ${says}` : ''}\n  ${b.dir}/`
+    }))
     return (lines.join('\n') || `No ${key} in: ${roots.join(', ')}\nA ${key} is a folder whose index.md says \`${key}: <name>\` at the top.`) + unseen(problems)
   }
 
-  function readBox(b, { archive, tag, sort }) {
+  function listBox(b, { archive, tag, sort }) {
     const { items } = b.parts[archive ? 1 : 0]
     const shown = tag ? items.filter(s => s.tags.includes(tag)) : [...items]
     if (sort) shown.sort((x, y) => (sort === 'old' ? newestFirst(y, x) : newestFirst(x, y)))
@@ -141,35 +144,43 @@ export function commands(kind) {
   }
 
   function readItem(s) {
-    const files = extraFiles(s.files, main).filter(f => !inner || !f.startsWith(`${inner}/`))
-    return [`## ${address(s)}`, `_${note}_`, '', s.raw.trim(), '', `Folder: ${s.dir}/`, ...(files.length ? [`Files: ${files.map(f => md.code(f)).join(', ')}`] : [])].join('\n')
+    const files = extraFiles(mine(s), main).filter(f => !inner || !f.startsWith(`${inner}/`))
+    return [`## ${address(s)}`, `_${note}_`, '', s.raw.trim(), '', `Folder: ${s.dir}/${more(s)}`, ...(files.length ? [`Files: ${files.map(f => md.code(f)).join(', ')}`] : [])].join('\n')
+  }
+
+  async function listItems(parsed) {
+    const { all, problems } = await find()
+    const { archive, sort } = parsed
+    if (sort && !['new', 'old'].includes(sort)) throw new Error(`--sort takes new or old, not "${sort}".`)
+    const hits = resolved(all, parsed.address, problems)
+    const single = hits.find(h => h.s)
+    if (single) throw new Error(`${address(single.s)} is one ${one}. Read it: crunes run ${key} ${one} read ${address(single.s)}`)
+    return hits.map(({ b }) => listBox(b, { archive, sort, tag: cleanTag(parsed.tag) })).join('\n\n') + unseen(problems)
   }
 
   async function read(parsed) {
     const { all, problems } = await find()
-    const { archive, sort } = parsed
-    const tag = cleanTag(parsed.tag)
-    if (sort && !['new', 'old'].includes(sort)) throw new Error(`--sort takes new or old, not "${sort}".`)
     const hits = resolved(all, parsed.address, problems)
-    const single = hits.find(h => h.s)
-    if (single && (archive || sort || (tag && !show))) throw new Error(`${archive ? '--archive' : sort ? '--sort' : '--tag'} is for a whole ${key}, and ${address(single.s)} is one ${one}.`)
-    const texts = await Promise.all(hits.map(({ b, s, rest }) => (!s ? readBox(b, { archive, tag, sort }) : show ? show(s, rest, parsed, readItem(s)) : readItem(s))))
-    return texts.join('\n\n') + unseen(problems)
+    const whole = hits.find(h => !h.s)
+    if (whole) throw new Error(`${whole.b.name} is a whole ${key}. See what is in it: crunes run ${key} ${one} list ${whole.b.name}`)
+    return hits.map(({ s }) => readItem(s)).join('\n\n') + unseen(problems)
   }
 
-  async function search(parsed) {
+  /** The search every group has: `inItem(item, words)` gives what is found in one. */
+  async function searching(parsed, group, inItem) {
     const words = [parsed.all ? parsed[key] : null, ...[].concat(parsed.words ?? [])].filter(w => w != null).flatMap(w => String(w).split(/\s+/)).filter(Boolean)
-    if (!words.length) throw new Error(`Say where and what: crunes run ${key} search <${key}> <words...>, or --all <words...> for every ${key}.`)
+    if (!words.length) throw new Error(`Say where and what: crunes run ${key} ${group} search <${key}> <words...>, or --all <words...> for every ${key}.`)
     const { all, problems } = await find()
     const hits = []
-    for (const s of everyItem(parsed.all ? all : chosen(all, parsed[key]))) {
-      const texts = []
-      for (const f of s.files.filter(f => TEXT_FILE.test(f))) if ((await fs.stat(`${s.dir}/${f}`)).size <= MAX_SEARCHED) texts.push(await fs.read(`${s.dir}/${f}`))
-      if (matches(s, words, texts)) hits.push(entry(s, true))
-      if (within) hits.push(...await within(s, words))
-    }
+    for (const s of everyItem(parsed.all ? all : chosen(all, parsed[key]))) hits.push(...await inItem(s, words))
     return (hits.length ? `## ${hits.length} found\n${hits.join('\n')}` : `Nothing holds all of: ${words.join(', ')}`) + unseen(problems)
   }
+
+  const search = parsed => searching(parsed, one, async (s, words) => {
+    const texts = []
+    for (const f of s.files.filter(f => TEXT_FILE.test(f))) if ((await fs.stat(`${s.dir}/${f}`)).size <= MAX_SEARCHED) texts.push(await fs.read(`${s.dir}/${f}`))
+    return matches(s, words, texts) ? [entry(s, true)] : []
+  })
 
   /** Findings end the rune with an error, so that whoever calls it as a check gets exit code 1. So does a root nobody could look into. */
   function verdict(name, faults, fine, problems) {
@@ -178,11 +189,11 @@ export function commands(kind) {
   }
 
   /** What `broken` and `dead` look at: whole folders, or single items of them. */
-  async function scope(parsed, name) {
+  async function scope(parsed, name, group = one, deep = false) {
     const refs = [].concat(parsed.address ?? [])
-    if (!refs.length && !parsed.all) throw new Error(`Say what to check: crunes run ${key} ${name} <${key}>, or --all for every ${key}.`)
+    if (!refs.length && !parsed.all) throw new Error(`Say what to check: crunes run ${key} ${group} ${name} <${key}>, or --all for every ${key}.`)
     const { all, places, problems } = await find()
-    const hits = parsed.all ? all.map(b => ({ b })) : resolved(all, refs, problems)
+    const hits = parsed.all ? all.map(b => ({ b })) : resolved(all, refs, problems, deep)
     const looked = [...new Set(hits.map(h => h.b))].map(b => {
       const whole = hits.some(h => h.b === b && !h.s)
       const parts = whole ? b.parts : b.parts.map(p => ({ ...p, items: p.items.filter(s => hits.some(h => h.s === s)) }))
@@ -190,7 +201,7 @@ export function commands(kind) {
     })
     const items = everyItem(looked).length
     const boxes = looked.filter(b => b.whole).length
-    return { all, looked, problems, places: parsed.all ? places : new Map(), checked: `${count(items, one, open)}${boxes ? ` in ${count(boxes, key, `${key}s`)}` : ''}` }
+    return { all, hits, looked, problems, places: parsed.all ? places : new Map(), checked: `${count(items, one, open)}${boxes ? ` in ${count(boxes, key, `${key}s`)}` : ''}` }
   }
 
   const gone = (dir, index, files) => brokenLines(index, files).map(l => `${dir}/index.md: a line for ${l}, which is not there`)
@@ -206,7 +217,6 @@ export function commands(kind) {
         for (const s of p.items) for (const f of [main, 'index.md'].filter(f => s.files.includes(f))) {
           faults.push(...brokenNames(await fs.read(`${s.dir}/${f}`), s.files).map(x => `${s.dir}/${f}: names ${x}`))
         }
-        if (inside) for (const s of p.items) faults.push(...(await inside(s)).broken)
       }
     }
     return verdict('Broken', faults, `Nothing broken: ${checked}.`, problems)
@@ -233,11 +243,10 @@ export function commands(kind) {
     faults.push(...looked.flatMap(b => b.parts.flatMap(p => [
       ...listFaults(p.index, p.items, main),
       ...(b.whole ? p.other.map(id => `${id}: a folder without ${main}`) : []),
-      ...p.items.flatMap(s => [...itemFaults(s), ...statusFaults(s, p.archived)].map(f => `${s.id}: ${f}`)),
+      ...p.items.flatMap(s => [...itemFaults({ ...s, files: mine(s) }), ...statusFaults(s, p.archived)].map(f => `${s.id}: ${f}`)),
     ].map(f => `${p.dir}/${f}`))))
-    if (inside) for (const s of everyItem(looked)) faults.push(...(await inside(s)).dead)
     return verdict('Dead', faults, `Everything can be found: ${checked}.`, problems)
   }
 
-  return { list, read, search, broken, dead, find, chosen, resolve, resolved }
+  return { list, items: { list: listItems, read, search, broken, dead }, find, chosen, resolve, resolved, searching, scope, verdict, everyItem }
 }

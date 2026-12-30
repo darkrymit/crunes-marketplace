@@ -397,6 +397,16 @@ describe('index.rune.js integration', () => {
     assert.ok(!sec.content.includes('secret'))
   })
 
+  it('has its table commands in a group', async () => {
+    reset()
+    const tables = await runeMod.run({ $command: 'table list', db: 'local' })
+    assert.equal(tables.name, 'db-tables')
+    assert.ok(tables.content.includes('users'))
+    assert.equal((await runeMod.run({ $command: 'table' })).content, 'help:table')
+    await assert.rejects(() => runeMod.run({ $command: 'table describe', db: 'local' }), /crunes run db table describe <table>/)
+    await assert.rejects(() => runeMod.run({ $command: 'tables' }), /Unknown command/)
+  })
+
   it('blocks query on access=shape DB, allows read-only query via { readOnly: true }', async () => {
     reset()
     await assert.rejects(

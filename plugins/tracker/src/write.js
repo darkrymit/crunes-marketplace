@@ -17,9 +17,9 @@ function answer(r) {
 }
 
 /** Tells the runes in the setting `hooks` about something, one after another: `{ event, dir, item }` as JSON on their standard input. Throws at the first one that fails or denies. */
-async function tell(event, dir, { title, description, status, tags }) {
+export async function tell(event, dir, item) {
   for (const key of [].concat(vars.read('hooks', []) ?? [])) {
-    const r = await rune.exec(key, [], { stdin: JSON.stringify({ event, dir, item: { title, description, status, tags } }) }).catch(e => ({ ok: false, stderr: e?.message }))
+    const r = await rune.exec(key, [], { stdin: JSON.stringify({ event, dir, item }) }).catch(e => ({ ok: false, stderr: e?.message }))
     if (!r.ok) throw new Error(`The hook ${key} failed: ${String(r.stderr).trim()}`)
     const { decision, reason } = answer(r)
     if (decision === 'deny') throw new Error(`The hook ${key} said no: ${reason || 'it gave no reason'}`)
@@ -157,7 +157,8 @@ export function writing(kind, { find, chosen, resolve, resolved }) {
     if (missing.length) throw new Error(`Nothing was written. Still needed:\n${missing.map(m => `- ${m}`).join('\n')}`)
     s.id = wanted
     const dir = `${b.dir}/${open}/${s.id}`
-    await tell(`before_create_${one}`, dir, s)
+    const item = { title: s.title, description: s.description, status: s.status, tags: s.tags }
+    await tell(`before_create_${one}`, dir, item)
     const file = `${b.dir}/${open}/index.md`
     try {
       await fs.write(`${dir}/${main}`, `${header(s)}${s.body}\n`)
@@ -169,7 +170,7 @@ export function writing(kind, { find, chosen, resolve, resolved }) {
       throw new Error(`Nothing was written: ${e.message}`)
     }
     await fs.write(file, addLine(await readIndex(file, heading(open)), itemLine(s, main), !groups))
-    try { await tell(`after_create_${one}`, dir, s) } catch (e) { return `${dir}/\n! ${e.message}` }
+    try { await tell(`after_create_${one}`, dir, item) } catch (e) { return `${dir}/\n! ${e.message}` }
     return `${dir}/`
   }
 
@@ -197,5 +198,5 @@ export function writing(kind, { find, chosen, resolve, resolved }) {
     return `${md.code(next.status)}: ${dir}/`
   }
 
-  return { bring, init, new: create, add, archive: p => move(p, true), restore: p => move(p, false) }
+  return { bring, init, items: { new: create, add, archive: p => move(p, true), restore: p => move(p, false) } }
 }

@@ -19,4 +19,4 @@ To check it while writing, name its folder as a root:
 { "runes": { "crunes@knowledge-base:knowledge-base": { "vars": { "roots": ["docs/knowledge-bases", "plugins/demo/docs"] } } } }
 ```
 
-`knowledge-base read` shows pages with values of crunes as they are written, because only crunes knows those. Read them with `crunes docs read demo/recipes/start`.
+`knowledge-base page read` shows pages with values of crunes as they are written, because only crunes knows those. Read them with `crunes docs read demo/recipes/start`.

@@ -235,7 +235,7 @@ A document that answers two of these differently is two documents, and Granulari
 
 ## Links and paths
 
-<!-- Use bundle-absolute `/folder/document.md` links inside a bundle and `knowledge-base:<bundle-id>/…` across bundles; after any edit or move run `crunes -p run knowledge-base broken --all`. -->
+<!-- Use bundle-absolute `/folder/document.md` links inside a bundle and `knowledge-base:<bundle-id>/…` across bundles; after any edit or move run `crunes -p run knowledge-base page broken --all`. -->
 
 **OKF.** A document links to another with a standard markdown link, either bundle-absolute (`[Title](/specs/document.md)`, resolved from the bundle root) or relative (`[Title](../specs/document.md)`). A link asserts a relationship; the surrounding prose says which. A reader tolerates a link whose target does not exist yet. A path-valued field (`resource`, `sources[].resource`) takes an absolute URL, a bundle-absolute path or a relative path. A `references/` folder conventionally mirrors outside material inside the bundle, for sources to point at.
 
@@ -263,7 +263,7 @@ A document that answers two of these differently is two documents, and Granulari
 
 ## Indexes
 
-<!-- After adding, moving or renaming a document, update its folder's index.md; a bullet repeats the description byte for byte. `crunes -p run knowledge-base dead --all` finds what no index lists. -->
+<!-- After adding, moving or renaming a document, update its folder's index.md; a bullet repeats the description byte for byte. `crunes -p run knowledge-base page dead --all` finds what no index lists. -->
 
 **OKF.** An `index.md` MAY sit in any folder and lists what that folder holds, so a reader sees what is there before opening anything. It carries no front matter, except `okf_version` at the bundle root. Its body groups bullets under headings, each bullet a link, a dash and a short description.
 
@@ -307,7 +307,7 @@ knowledge_base_version: "0.1"
 
 **EXT.** `docs/knowledge-bases/` and the root of every bundle also have a `README.md` and an `AGENTS.md`, for readers who do not know this format. They say what this is, what to open first, and what to know before changing a page. `docs/knowledge-bases/` has an `index.md` as well, which lists the bundles and has no front matter.
 
-**EXT.** At a bundle's root these two files are not documents and need no front matter. The root index links them under `## About this knowledge base`, or `knowledge-base dead` reports them. A strict OKF check will ask for their front matter.
+**EXT.** At a bundle's root these two files are not documents and need no front matter. The root index links them under `## About this knowledge base`, or `knowledge-base page dead` reports them. A strict OKF check will ask for their front matter.
 
 The templates are copied and may be changed when there is more to say.
 
@@ -343,7 +343,7 @@ Folders with the same name hold the same kind of page everywhere: `vision/` expl
 - The front matter of a page has `type`, `title` and `description`. Its line in the `index.md` of its folder repeats the description word for word, so change both together.
 - A page in `decisions/` is not rewritten when the decision changes. Write a new one that names the old one.
 - All rules are in [specs/knowledge-base.md](specs/knowledge-base.md).
-- With crunes installed, run `crunes run knowledge-base broken --all` and `crunes run knowledge-base dead --all` afterwards.
+- With crunes installed, run `crunes run knowledge-base page broken --all` and `crunes run knowledge-base page dead --all` afterwards.
 ```
 
 ## Values
@@ -362,7 +362,7 @@ Folders with the same name hold the same kind of page everywhere: `vision/` expl
 
 ## Conformance
 
-<!-- Before calling a change done, run `crunes -p run knowledge-base broken --all` and `crunes -p run knowledge-base dead --all`. -->
+<!-- Before calling a change done, run `crunes -p run knowledge-base page broken --all` and `crunes -p run knowledge-base page dead --all`. -->
 
 **OKF.** A bundle conforms to OKF v0.2 when every non-reserved `.md` file has parseable front matter, every front matter has a non-empty `type`, and every `index.md` and `log.md` follows its section. A reader never rejects a bundle for missing optional fields, unknown types or keys, broken links or missing indexes.
 

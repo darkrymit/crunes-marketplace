@@ -40,11 +40,11 @@ A document with `knowledge_base_template: mustache` is filled in from `values.js
 
 ## Writing
 
-`init` makes a knowledge base. It takes the templates and the rules from `docs/specs/layout.md` when it runs, so the code has no second copy of them; it reads that page as `@plugin/`, so it works only in the installed plugin. `new` makes a page and `new-folder` one folder, each with its line in the index above. A folder needs a sentence of its own, so `new` does not make one on the way: it stops, and the commands are chained. There is none that changes a page.
+`init` makes a knowledge base. It takes the templates and the rules from `docs/specs/layout.md` when it runs, so the code has no second copy of them; it reads that page as `@plugin/`, so it works only in the installed plugin. `page new` makes a page and `folder new` one folder, each with its line in the index above. A folder needs a sentence of its own, so `page new` does not make one on the way: it stops, and the commands are chained. There is none that changes a page.
 
 ## Checks
 
-`knowledge-base broken` finds links pointing at documents that do not exist. `knowledge-base dead` finds documents nothing points at, a missing title or description, and index lines that differ from what the document says about itself. Findings are sections of the type `problems`, because crunes ends with exit code 1 for those.
+`knowledge-base page broken` finds links pointing at documents that do not exist. `knowledge-base page dead` finds documents nothing points at, a missing title or description, and index lines that differ from what the document says about itself. Findings are sections of the type `problems`, because crunes ends with exit code 1 for those.
 
 Extraction ignores fenced code blocks and inline backticks, so a path written as an example inside a snippet is not mistaken for a link. Without that, every document showing a sample path reported a broken reference to a file that was never meant to exist.
 

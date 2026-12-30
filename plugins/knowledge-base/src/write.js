@@ -79,7 +79,7 @@ export function writing({ resolveRef, linksIn, isDocument, dirOf }) {
     for (let n = 1; n < parts.length; n++) {
       const above = resolveRef(parts.slice(0, n).join('/'), bundles, null)
       const missing = parts.slice(0, n + 1).join('/')
-      if (above.index && !resolveRef(missing, bundles, null).index) throw new Error(`There is no folder ${missing}. Make it first:\n  crunes run knowledge-base new-folder ${missing} "<title>" --description "<what is in it>"`)
+      if (above.index && !resolveRef(missing, bundles, null).index) throw new Error(`There is no folder ${missing}. Make it first:\n  crunes run knowledge-base folder new ${missing} "<title>" --description "<what is in it>"`)
     }
     throw new Error(error)
   }

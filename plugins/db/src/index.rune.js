@@ -135,7 +135,7 @@ async function cmdList(args) {
 
 async function cmdTables(args) {
   const { entry, schema } = await resolveTarget(args)
-  assertAccess(entry, 'shape', '"tables"')
+  assertAccess(entry, 'shape', '"table list"')
   const { cacheEnabled, cacheTtl } = getDbConfig()
 
   const { data: tables, status, timestamp } = await cachedFetch({
@@ -166,9 +166,9 @@ async function cmdTables(args) {
 
 async function cmdDescribe(args) {
   const { entry, schema } = await resolveTarget(args)
-  assertAccess(entry, 'shape', '"describe"')
+  assertAccess(entry, 'shape', '"table describe"')
   const tableName = String(args.tableName ?? '').trim()
-  if (!tableName) throw new Error('Pass a table name: crunes run db describe <table>')
+  if (!tableName) throw new Error('Pass a table name: crunes run db table describe <table>')
 
   const { cacheEnabled, cacheTtl } = getDbConfig()
   const { data: info, status, timestamp } = await cachedFetch({
@@ -190,7 +190,7 @@ async function cmdDescribe(args) {
 
 async function cmdCounts(args) {
   const { entry, schema } = await resolveTarget(args)
-  assertAccess(entry, 'shape', '"counts"')
+  assertAccess(entry, 'shape', '"table count"')
   const limit = parseInt(args.limit ?? '50', 10)
   const filterTables = Array.isArray(args.tables)
     ? args.tables.flatMap(t => String(t).split(',')).map(t => t.trim()).filter(Boolean)
@@ -347,15 +347,17 @@ export function args(b) {
     .option('--pretty', 'Terminal-formatted aligned columns (default: markdown)', false)
 
   b.command('list', 'List configured databases (credentials masked)')
-  b.command('tables', 'List base tables with estimated row counts')
-  b.command('describe', 'Columns, indexes, foreign keys, and size for a table', sub => {
-    sub.positional('<tableName>', 'Table name')
-  })
-  b.command('counts', 'Exact row counts per table', sub => {
-    sub
-      .positional('[tables...]', 'Optional table name(s) to count (default: all)')
-      .option('--all', 'Include empty tables', false)
-      .option('--limit <n>', 'Max tables to print (default: 50)')
+  b.command('table', 'The tables of a database', c => {
+    c.command('list', 'List base tables with estimated row counts')
+    c.command('describe', 'Columns, indexes, foreign keys, and size for a table', sub => {
+      sub.positional('<tableName>', 'Table name')
+    })
+    c.command('count', 'Exact row counts per table', sub => {
+      sub
+        .positional('[tables...]', 'Optional table name(s) to count (default: all)')
+        .option('--all', 'Include empty tables', false)
+        .option('--limit <n>', 'Max tables to print (default: 50)')
+    })
   })
   b.command('explain', 'Query plan for a statement (plain EXPLAIN only, never ANALYZE)', sub => {
     sub.positional('<statement>', 'SQL statement to explain')
@@ -373,15 +375,15 @@ export function args(b) {
 
 const HANDLERS = {
   list: cmdList,
-  tables: cmdTables,
-  describe: cmdDescribe,
-  counts: cmdCounts,
+  'table list': cmdTables,
+  'table describe': cmdDescribe,
+  'table count': cmdCounts,
   explain: cmdExplain,
   query: cmdQuery,
 }
 
 export async function run(parsed) {
-  if (parsed.help || !parsed.$command) return rune.helpSection(parsed.$command || '')
+  if (parsed.help || !parsed.$command || parsed.$command === 'table') return rune.helpSection(parsed.$command || '')
   const handler = HANDLERS[parsed.$command]
   if (!handler) throw new Error(`Unknown command: ${parsed.$command}`)
   return await handler(parsed)

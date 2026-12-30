@@ -8,11 +8,11 @@ resource: plugins/messenger/
 
 # messenger
 
-A channel takes the place that a task has in `tracker`: a folder with one main file, addressed, archived and checked by the same code. What only a messenger has, messages, threads and `send`, is in `src/messages.js`. The shared code knows of it through a few fields of `kind`, which are described at the top of `src/commands.js`.
+A channel takes the place that a task has in `tracker`: a folder with one main file, addressed, archived and checked by the same code. What only a messenger has, the `message` commands, is in `src/messages.js`. The shared code knows of it through a few fields of `kind`, which are described at the top of `src/commands.js`.
 
 ## Copies on purpose
 
-`src/items.js`, `src/commands.js` and `src/write.js` are the same in `notepad`, `tracker` and `messenger`, because each plugin is installed alone. Change them in one and copy them to the others; tests compare them. A library would have to be kept up with versions and an install of its own, and that costs more than the copies as long as they bother nobody.
+`src/items.js`, `src/commands.js` and `src/write.js` are the same in `notepad`, `tracker`, `messenger` and `workspace`, because each plugin is installed alone. Change them in one and copy them to the others; tests compare them. A library would have to be kept up with versions and an install of its own, and that costs more than the copies as long as they bother nobody.
 
 ## No list of messages
 

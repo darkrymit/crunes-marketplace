@@ -86,7 +86,7 @@ The last two lie in `tasks-archive/`, the others in `tasks/`.
 
 The text is plain Markdown without a heading at the top, because the title is one. `##` sections are free. Whatever else matters, such as who asked for it, what came of it or what was tried, is said in the text.
 
-The folder is named once, after the time, to the millisecond, and a few words of the title. The time comes from the clock (`date`), because AIs guess it wrong. `new` takes care of both. The name is the task's id: it stays when the title or the status changes, so that links to it keep working.
+The folder is named once, after the time, to the millisecond, and a few words of the title. The time comes from the clock (`date`), because AIs guess it wrong. `task new` takes care of both. The name is the task's id: it stays when the title or the status changes, so that links to it keep working.
 
 A task names only files in its own folder, web addresses, and the code it is about. Every file has a line in the task's `index.md`. A folder needs only one line, `* [icons](assets/icons/) - The icons as they are today.`, and the files in it none.
 
@@ -94,11 +94,11 @@ A task names only files in its own folder, web addresses, and the code it is abo
 
 A task is changed by editing its files. When title or description change, so does its line in `tasks/index.md`.
 
-A closed task moves to `tasks-archive/` with its line, on top of the index there, and its status becomes `done` or `dropped`: `crunes run tracker archive <tracker>/<task>`.
+A closed task moves to `tasks-archive/` with its line, on top of the index there, and its status becomes `done` or `dropped`: `crunes run tracker task archive <tracker>/<task>`.
 
 ## Templates
 
-`crunes run tracker init <name>` and `crunes run tracker new` write these files. They may be adapted when a tracker or a task needs more explanation.
+`crunes run tracker init <name>` and `crunes run tracker task new` write these files. They may be adapted when a tracker or a task needs more explanation.
 
 `trackers/README.md`
 
@@ -140,12 +140,12 @@ A task is work the owner has agreed to do. What you only noticed is no task: tel
 To write one, with crunes:
 
 ```bash
-crunes run tracker new <tracker> "a few words" --description "one sentence on how things are when it is done" --tags look <<'END'
+crunes run tracker task new <tracker> "a few words" --description "one sentence on how things are when it is done" --tags look <<'END'
 What one has to know to do it, with the words it was asked for in.
 END
 ```
 
-It prints the new folder. Files that matter go in with it, as often as needed: `--asset <file>` for pictures and data, `--reference <file>` for what is read. `--asset "icons/moon.svg=<file>: the new moon"` gives a file another name and says what it is. `crunes run tracker add <tracker>/<task> --asset <file>` adds one later. Every file has a line in the task's `index.md`; a folder needs only one. A task names nothing outside its folder except web addresses and the code it is about.
+It prints the new folder. Files that matter go in with it, as often as needed: `--asset <file>` for pictures and data, `--reference <file>` for what is read. `--asset "icons/moon.svg=<file>: the new moon"` gives a file another name and says what it is. `crunes run tracker task add <tracker>/<task> --asset <file>` adds one later. Every file has a line in the task's `index.md`; a folder needs only one. A task names nothing outside its folder except web addresses and the code it is about.
 
 Without crunes, copy the shape of another task: a folder `tasks/<YYYY-MM-DD-HHMMSSmmm>-<a few words>` with `TASK.md` and an `index.md` of its files, and its line in `tasks/index.md`. Take the time from the clock, to the millisecond: `date +%Y-%m-%d-%H%M%S%3N`.
 
@@ -155,9 +155,9 @@ The `status` of a task is one of these:
 - `waiting`: something has to happen first.
 - `done` or `dropped`: closed, in the archive.
 
-The order in `tasks/index.md` is the order of work. To change a task, edit its files, and its line there when title or description change. A folder is never renamed. `crunes run tracker archive <tracker>/<task>` closes one as done, with `--dropped` as dropped.
+The order in `tasks/index.md` is the order of work. To change a task, edit its files, and its line there when title or description change. A folder is never renamed. `crunes run tracker task archive <tracker>/<task>` closes one as done, with `--dropped` as dropped.
 
-`crunes run tracker broken <tracker>` and `crunes run tracker dead <tracker>` show what was forgotten.
+`crunes run tracker task broken <tracker>` and `crunes run tracker task dead <tracker>` show what was forgotten.
 ~~~
 
 `<tracker>/index.md`
