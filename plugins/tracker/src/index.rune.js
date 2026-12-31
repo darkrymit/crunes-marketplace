@@ -6,7 +6,7 @@ import { groups } from './tracker.js'
 import { writing } from './write.js'
 
 const ADDRESSES = ['[address...]', '<tracker> or <tracker>/<task>']
-const kind = { key: 'tracker', main: 'TASK.md', items: 'tasks', one: 'task', note: 'A task is no permission to start: offer the work first.', groups, templates, ...about }
+const kind = { key: 'tracker', main: 'TASK.md', items: 'tasks', one: 'task', note: 'A task is no permission to start: offer the work first.', groups, templates, states: ['review'], ...about }
 const reading = commands(kind)
 const { init, items, bring } = writing(kind, reading)
 const tracker = { init, list: reading.list }
@@ -40,7 +40,7 @@ export function args(b) {
         })
         .command('new', "Write a task. Its text comes on standard input, best from <<'END' with a word the text does not have", s => {
           s.positional('[tracker]', 'Where it goes').positional('[title]', 'A few words').option('--description <text>', 'One sentence on how things are when it is done').option('--tags <tags>', 'Separated by commas')
-            .option('--status <status>', 'open (default), active or waiting')
+            .option('--status <status>', 'open (default), active, waiting or review')
           files(s)
         })
         .command('add', 'Put files into a task and list them in its index.md', s => { files(s.positional('<address>', '<tracker>/<task>')) })

@@ -3,6 +3,8 @@ import { nameIn, parseItem, brokenNames, brokenLines, itemFaults, statusFaults, 
 
 const TEXT_FILE = /^references\/.*\.(md|txt|log|csv|json|ya?ml|html?|xml)$/i
 const MAX_SEARCHED = 500_000
+/** The tag that puts an item on top of a list. */
+const PINNED = 'pin'
 
 const parent = path => path.slice(0, Math.max(0, path.lastIndexOf('/')))
 const under = (files, dir) => files.filter(f => f.startsWith(`${dir}/`)).map(f => f.slice(dir.length + 1))
@@ -19,11 +21,12 @@ const unseen = problems => (problems.length ? `\n\nCould not look into:\n${probl
  * Some kinds need more:
  * - `inner`, `more(s)`: a folder in an item with commands of its own, such as the messages of a channel, and what is said about it where the item is listed
  * - `skip`: folders beside those of the items whose own folders are never looked into, and `beside(b)`: what is said of them where the folder is listed
+ * - `states`: status words an open item may have besides open, active and waiting
  * - `free`: what lies in an item outside references/ and assets/ is nobody's business here
  * The rest comes along for other commands.
  */
 export function commands(kind) {
-  const { key, main, items: open, one, note, groups, inner, more = () => '', skip = [], beside, free } = kind
+  const { key, main, items: open, one, note, groups, inner, more = () => '', skip = [], beside, states, free } = kind
   const folders = [open, `${open}-archive`]
   const title = s => `${s.title || s.id}`
   /** The files of an item that have to be listed in it. */
@@ -137,9 +140,11 @@ export function commands(kind) {
     const { items } = b.parts[archive ? 1 : 0]
     const shown = tag ? items.filter(s => s.tags.includes(tag)) : [...items]
     if (sort) shown.sort((x, y) => (sort === 'old' ? newestFirst(y, x) : newestFirst(x, y)))
+    const first = archive || sort ? [] : shown.filter(s => s.tags.includes(PINNED))
+    const others = shown.filter(s => !first.includes(s))
     const lines = !shown.length ? [tag ? `Nothing with the tag ${tag}.` : 'Nothing in it.']
-      : groups && !archive && !sort ? groups(shown).filter(([, some]) => some.length).flatMap(([heading, some]) => ['', `### ${heading} (${some.length})`, ...some.map(s => entry(s))])
-        : shown.map(s => entry(s, true))
+      : groups && !archive && !sort ? [['Pinned', first], ...groups(others)].filter(([, some]) => some.length).flatMap(([heading, some]) => ['', `### ${heading} (${some.length})`, ...some.map(s => entry(s, some === first))])
+        : [...first, ...others].map(s => entry(s, true))
     return [`## ${b.name}${archive ? ', archive' : ''} (${shown.length}) · ${b.dir}/`, ...lines].join('\n')
   }
 
@@ -243,7 +248,7 @@ export function commands(kind) {
     faults.push(...looked.flatMap(b => b.parts.flatMap(p => [
       ...listFaults(p.index, p.items, main),
       ...(b.whole ? p.other.map(id => `${id}: a folder without ${main}`) : []),
-      ...p.items.flatMap(s => [...itemFaults({ ...s, files: mine(s) }), ...statusFaults(s, p.archived)].map(f => `${s.id}: ${f}`)),
+      ...p.items.flatMap(s => [...itemFaults({ ...s, files: mine(s) }), ...statusFaults(s, p.archived, states)].map(f => `${s.id}: ${f}`)),
     ].map(f => `${p.dir}/${f}`))))
     return verdict('Dead', faults, `Everything can be found: ${checked}.`, problems)
   }

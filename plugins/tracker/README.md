@@ -42,11 +42,11 @@ The text comes on standard input. With `<<'END'` quotes, backticks and `$` need 
 |---|---|
 | `init <name>` | makes a tracker with its index, README and AGENTS, in the folder where the others are or in `trackers/`; `--at` names another |
 | `list` | every tracker with what its index says about it and how many tasks are open |
-| `task new <tracker> <title>` | makes a task in one step: the folder with the time, `TASK.md`, `index.md` and the line in `tasks/index.md`. `--description`, `--tags a,b`, `--status open\|active\|waiting`. `--asset` and `--reference` bring files along. Lists everything that is missing and then writes nothing |
+| `task new <tracker> <title>` | makes a task in one step: the folder with the time, `TASK.md`, `index.md` and the line in `tasks/index.md`. `--description`, `--tags a,b`, `--status open\|active\|waiting\|review`. `--asset` and `--reference` bring files along. Lists everything that is missing and then writes nothing |
 | `task add <address>` | puts files into a task that is there already, with `--asset` and `--reference`, and lists them in its `index.md` |
 | `task archive <address>` | moves it to `tasks-archive/` as `done`, or with `--dropped` as `dropped` |
 | `task restore <address>` | takes it out again as `open` |
-| `task list <tracker...>` | the open tasks under their status. `--tag`, `--archive`, `--sort new\|old` |
+| `task list <tracker...>` | the open tasks under their status, those with the tag `pin` first. `--tag`, `--archive`, `--sort new\|old` |
 | `task read <address...>` | one task in full with the names of its files: `task read shop/2026-12-28-191230125-late-parcels` |
 | `task search <tracker> <words...>` | those that hold all the words, closed ones and text files in `references/` up to 500 kB included; comments that hold them come below; `task search --all <words...>` looks into every tracker |
 | `comment new <address> <title>` | comments on a task, or answers the comment `<tracker>/<task>/<comment>`: `--description`, `--from <name>`, and `--asset` and `--reference` as for a task. Prints the address of the comment. A closed task takes none |

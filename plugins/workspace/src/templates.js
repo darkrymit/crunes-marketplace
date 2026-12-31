@@ -40,6 +40,8 @@ END
 
 It prints the new folder. Files come along with \`--asset <file>\` for pictures and data and \`--reference <file>\` for what is read, as often as needed; \`crunes run workspace session add <name>/<session> --asset <file>\` adds one later. These have a line in the session's \`index.md\`. Any other folder in a session is free.
 
+A reference is the command that reads a thing, written with slashes: \`#workspace/session/<name>/<session>\` is what \`crunes run workspace session read <name>/<session>\` shows. Things of other tools are named the same way. Say in the session which piece of work it belongs to, with its reference in full. The tag \`pin\` puts a session on top of the list; keep it for the few that everybody should see first.
+
 To change a session, edit its files, and its line in \`sessions/index.md\` when title or description change. A folder is never renamed. \`crunes run workspace session archive <name>/<session>\` closes one as done, with \`--dropped\` as dropped.
 
 Without crunes, copy the shape of another session: a folder \`sessions/<YYYY-MM-DD-HHMMSSmmm>-<a few words>\` with \`SESSION.md\` and an \`index.md\` of its files, and its line on top of \`sessions/index.md\`. Take the time from the clock, to the millisecond: \`date +%Y-%m-%d-%H%M%S%3N\`.

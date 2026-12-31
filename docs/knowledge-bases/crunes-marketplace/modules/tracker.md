@@ -8,7 +8,7 @@ resource: plugins/tracker/
 
 # tracker
 
-A tracker is a folder whose `index.md` says `tracker: <name>`, and a task is a folder with a `TASK.md`. What is only true for tasks, the groups they are listed in, is in `src/tracker.js`. The comments on a task are in `src/comments.js`; the shared code knows of them through `inner` and `more`, as it does of the messages of a channel.
+A tracker is a folder whose `index.md` says `tracker: <name>`, and a task is a folder with a `TASK.md`. What is only true for tasks, the groups they are listed in, is in `src/tracker.js`. The status `review` is only for tasks too: the shared code takes it from `states`. The comments on a task are in `src/comments.js`; the shared code knows of them through `inner` and `more`, as it does of the messages of a channel.
 
 ## Copies on purpose
 

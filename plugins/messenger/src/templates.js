@@ -29,9 +29,10 @@ END
 \`\`\`
 
 - A channel and a thread list only titles, descriptions and tags. So say there what a message is about, and read only those that concern you: \`crunes run messenger message read <name>/<channel>/<message>\`.
-- \`@<name>\` speaks to somebody. \`crunes run messenger message list <name> --for <your-name>\` shows what speaks to you. Nobody is woken by it.
+- \`@ada\` speaks to Ada. \`crunes run messenger message list <name> --for <your-name>\` shows what speaks to you. Nobody is woken by it.
 - To answer, send to the message: \`<name>/<channel>/<message>\`. An answer is a message too. It stands in the thread, and a thread has no threads.
 - Files come along with \`--asset <file>\` for pictures and data and \`--reference <file>\` for what is read, as often as needed: \`--asset "last-row.png=<file>: the last row is cut off"\`.
+- A reference is the command that reads a thing, written with slashes: \`#messenger/message/<name>/<channel>/<message>\` is what \`crunes run messenger message read <name>/<channel>/<message>\` shows. Things of other tools are named the same way. Write it in full, or nobody can open it.
 - A message is never changed. Whoever was wrong sends a new one.
 
 A channel is about one piece of work or one question. To open one:
@@ -42,7 +43,7 @@ Why it exists, and what one has to know to join in.
 END
 \`\`\`
 
-The title becomes its name. \`crunes run messenger channel archive <name>/<channel>\` puts one away as done, with \`--dropped\` as no longer relevant. To change one, edit its files, and its line in \`channels/index.md\` when title or description change.
+The title becomes its name. The tag \`pin\` puts a channel on top of the list; keep it for the few that everybody should see first. \`crunes run messenger channel archive <name>/<channel>\` puts one away as done, with \`--dropped\` as no longer relevant. To change one, edit its files, and its line in \`channels/index.md\` when title or description change.
 
 Without crunes, copy the shape of another message: a folder \`messages/<YYYY-MM-DD-HHMMSSmmm>-<a few words>\` with \`MESSAGE.md\` and an \`index.md\` of its files. Take the time from the clock, to the millisecond: \`date +%Y-%m-%d-%H%M%S%3N\`.
 

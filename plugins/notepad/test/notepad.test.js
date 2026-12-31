@@ -129,4 +129,14 @@ describe('notepad rune, with the permissions the plugin ships', () => {
     assert.doesNotMatch(index(), /Two/)
     assert.equal(say('', 'sticky', 'dead', 'fresh').status, 0)
   })
+
+  it('puts a pinned sticky on top, and knows no status review', () => {
+    config()
+    assert.equal(s('init', 'pins', '--at', 'notepads').failed, false)
+    const write = (title, ...more) => { const r = spawnSync(process.execPath, [cli, '-p', 'run', 'notepad', 'sticky', 'new', 'pins', title, '--description', 'x', ...more], { cwd, encoding: 'utf8', input: 'x' }); return { failed: r.status !== 0, text: r.stdout + r.stderr } }
+    for (const [title, ...more] of [['First'], ['Kept', '--tags', 'pin, idea'], ['Last']]) { const r = write(title, ...more); assert.equal(r.failed, false, r.text) }
+    const order = (...args) => [...s('sticky', 'list', 'pins', ...args).text.matchAll(/\*\*(.*?)\*\*/g)].map(m => m[1])
+    assert.deepEqual([order(), order('--sort', 'new')], [['Kept', 'Last', 'First'], ['Last', 'Kept', 'First']])
+    assert.match(write('No', '--status', 'review').text, /a --status out of open, active, waiting; "review" is none/)
+  })
 })

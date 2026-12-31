@@ -49,9 +49,10 @@ The \`status\` of a task is one of these:
 - \`open\`: agreed to, not begun.
 - \`active\`: somebody is at it.
 - \`waiting\`: something has to happen first.
+- \`review\`: finished, and somebody else has to look at it. Say in a comment what there is to see, with \`@\` and the name. Whoever accepts it closes the task; whoever doesn't makes it \`active\` again and says why in a comment.
 - \`done\` or \`dropped\`: closed, in the archive.
 
-The order in \`tasks/index.md\` is the order of work. To change a task, edit its files, and its line there when title or description change. A folder is never renamed. \`crunes run tracker task archive <name>/<task>\` closes one as done, with \`--dropped\` as dropped.
+The order in \`tasks/index.md\` is the order of work. The tag \`pin\` puts a task on top of the list; keep it for the few that everybody should see first. \`bug\` and \`idea\` say what kind of thing it is. To change a task, edit its files, and its line there when title or description change. A folder is never renamed. \`crunes run tracker task archive <name>/<task>\` closes one as done, with \`--dropped\` as dropped.
 
 \`crunes run tracker task broken <name>\` and \`crunes run tracker task dead <name>\` show what was forgotten.
 `,

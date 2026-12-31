@@ -16,7 +16,7 @@ trackers/                                   the place, anywhere in the project
   <tracker>/                                usually one, named like the project
     index.md  README.md  AGENTS.md
     tasks/
-      index.md                              open tasks: active, open, waiting
+      index.md                              open tasks: active, open, waiting, review
       <YYYY-MM-DD-HHMMSSmmm>-<words>/            one task
         TASK.md
         index.md                            one line for every other file here
@@ -76,14 +76,15 @@ Should it follow the system setting, or have a switch?
 |---|---|
 | `title` | required |
 | `description` | required, one sentence on how things are when it is done |
-| `status` | required, one of the five below |
-| `tags` | optional; look first which ones the tracker already uses |
+| `status` | required, one of the six below |
+| `tags` | optional; look first which ones the tracker already uses. `pin` puts a task on top of the list, `bug` and `idea` say what kind of thing it is |
 
 | Status | |
 |---|---|
 | `open` | agreed to, not begun |
 | `active` | somebody is at it |
 | `waiting` | something has to happen first |
+| `review` | finished, and somebody who did not make it has to look |
 | `done` | how things are now is what the description says |
 | `dropped` | nobody will do it |
 
@@ -206,9 +207,10 @@ The `status` of a task is one of these:
 - `open`: agreed to, not begun.
 - `active`: somebody is at it.
 - `waiting`: something has to happen first.
+- `review`: finished, and somebody else has to look at it. Say in a comment what there is to see, with `@` and the name. Whoever accepts it closes the task; whoever doesn't makes it `active` again and says why in a comment.
 - `done` or `dropped`: closed, in the archive.
 
-The order in `tasks/index.md` is the order of work. To change a task, edit its files, and its line there when title or description change. A folder is never renamed. `crunes run tracker task archive <tracker>/<task>` closes one as done, with `--dropped` as dropped.
+The order in `tasks/index.md` is the order of work. The tag `pin` puts a task on top of the list; keep it for the few that everybody should see first. `bug` and `idea` say what kind of thing it is. To change a task, edit its files, and its line there when title or description change. A folder is never renamed. `crunes run tracker task archive <tracker>/<task>` closes one as done, with `--dropped` as dropped.
 
 `crunes run tracker task broken <tracker>` and `crunes run tracker task dead <tracker>` show what was forgotten.
 ~~~

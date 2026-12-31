@@ -66,7 +66,7 @@ Nine minutes on Monday, see references/log.txt. It should be seconds again.
 | `title` | required |
 | `description` | required, one sentence on what it is about |
 | `status` | required, one of the five below |
-| `tags` | optional; look first which ones the workspace already uses |
+| `tags` | optional; look first which ones the workspace already uses. `pin` puts a session on top of the list |
 
 | Status | |
 |---|---|
@@ -78,7 +78,7 @@ Nine minutes on Monday, see references/log.txt. It should be seconds again.
 
 The last two lie in `sessions-archive/`, the others in `sessions/`.
 
-The text below is required. It says what is to come out of the session and what one has to know to go on with it. The folder is called after the time, to the millisecond, and the first words of the title. Its name stays when the title or the status changes.
+The text below is required. It says what is to come out of the session and what one has to know to go on with it. Other things are named by their reference: `#<tool>/<kind>/<name>/<item>`, the command that reads a thing written with slashes, such as `#workspace/session/shop/<session>`. The folder is called after the time, to the millisecond, and the first words of the title. Its name stays when the title or the status changes.
 
 Files in `assets/` and `references/` have a line in the session's `index.md`. A folder needs only one line, and the files in it none. Any other file or folder in a session is free: nobody lists or checks it.
 
@@ -141,6 +141,8 @@ END
 ```
 
 It prints the new folder. Files come along with `--asset <file>` for pictures and data and `--reference <file>` for what is read, as often as needed; `crunes run workspace session add <workspace>/<session> --asset <file>` adds one later. These have a line in the session's `index.md`. Any other folder in a session is free.
+
+A reference is the command that reads a thing, written with slashes: `#workspace/session/<workspace>/<session>` is what `crunes run workspace session read <workspace>/<session>` shows. Things of other tools are named the same way. Say in the session which piece of work it belongs to, with its reference in full. The tag `pin` puts a session on top of the list; keep it for the few that everybody should see first.
 
 To change a session, edit its files, and its line in `sessions/index.md` when title or description change. A folder is never renamed. `crunes run workspace session archive <workspace>/<session>` closes one as done, with `--dropped` as dropped.
 

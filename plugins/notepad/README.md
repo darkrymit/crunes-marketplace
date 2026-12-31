@@ -44,7 +44,7 @@ The text comes on standard input. With `<<'END'` quotes, backticks and `$` need 
 | `sticky add <address>` | puts files into a sticky that is there already, with `--asset` and `--reference`, and lists them in its `index.md` |
 | `sticky archive <address>` | moves it to `stickies-archive/` as `done`, or with `--dropped` as `dropped` |
 | `sticky restore <address>` | takes it out again as `open` |
-| `sticky list <notepad...>` | the open stickies. `--tag`, `--archive`, `--sort new\|old` |
+| `sticky list <notepad...>` | the open stickies, those with the tag `pin` first. `--tag`, `--archive`, `--sort new\|old` |
 | `sticky read <address...>` | one sticky in full with the names of its files: `sticky read shop/2026-12-28-191230125-late-parcels` |
 | `sticky search <notepad> <words...>` | those that hold all the words, archived ones and text files in `references/` up to 500 kB included; `sticky search --all <words...>` looks into every notepad |
 | `sticky broken <address...>` | a named file that is missing or lies outside the sticky; a line in an index without a folder; `--all` for every notepad |

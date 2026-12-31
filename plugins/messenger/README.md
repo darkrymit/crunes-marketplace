@@ -48,7 +48,7 @@ The text comes on standard input. With `<<'END'` quotes, backticks and `$` need 
 |---|---|
 | `init <name>` | makes a messenger with its index, README and AGENTS, in the folder where the others are or in `messengers/`; `--at` names another |
 | `list` | every messenger with what its index says about it and how many channels are open |
-| `channel list <messenger...>` | the open channels. `--tag`, `--archive`, `--sort new\|old` |
+| `channel list <messenger...>` | the open channels, those with the tag `pin` first. `--tag`, `--archive`, `--sort new\|old` |
 | `channel read <address...>` | why a channel exists and the names of its files, without its messages |
 | `channel search <messenger> <words...>` | channels that hold all the words, archived ones included; `--all <words...>` looks into every messenger |
 | `channel new <messenger> <title>` | opens a channel in one step; the title becomes its name. `--description`, `--tags a,b`, `--status open\|active\|waiting`, `--asset`, `--reference` |

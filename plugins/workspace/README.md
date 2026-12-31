@@ -61,7 +61,7 @@ Each kind of thing has its own group of commands.
 
 | Command | Does |
 |---|---|
-| `session list <workspace...>` | the open ones. `--tag`, `--archive`, `--sort new\|old` |
+| `session list <workspace...>` | the open ones, those with the tag `pin` first. `--tag`, `--archive`, `--sort new\|old` |
 | `session read <address...>` | one in full with the names of its files |
 | `session search <workspace> <words...>` | those that hold all the words, closed ones and text files in `references/` up to 500 kB included; `--all <words...>` looks into every workspace |
 | `session new <workspace> <title>` | opens one, with `--description` and its text on standard input. `--tags a,b`, `--status open\|active\|waiting`, `--asset`, `--reference`. Lists everything that is missing and then writes nothing |

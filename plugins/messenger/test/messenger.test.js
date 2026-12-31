@@ -66,6 +66,7 @@ describe('messenger rune, with the permissions the plugin ships', () => {
 
   it('opens a channel under its plain name, once', () => {
     assert.equal(t('init', 'app').failed, false)
+    assert.match(text('messengers/app/AGENTS.md'), /`@ada` speaks to Ada\.[\s\S]*#messenger\/message\/app\/<channel>\/<message>/)
     const made = say('Two of us work on it.', 'channel', 'new', 'app', 'Export: the yearly one', '--description', 'Work on the export.', '--tags', 'export')
     assert.match(made.text, /^messengers\/app\/channels\/export-the-yearly-one\/\s*$/)
     assert.equal(say('x', 'channel', 'new', 'app', 'Export', '--description', 'x').failed, false)

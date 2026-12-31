@@ -32,7 +32,8 @@ export async function tell(event, dir, item) {
  * alone, without the time. `reader` is what `commands` gives.
  */
 export function writing(kind, { find, chosen, resolve, resolved }) {
-  const { key, main, items: open, one, groups, templates, plain } = kind
+  const { key, main, items: open, one, groups, templates, plain, states = [] } = kind
+  const statuses = [...STATUSES.open, ...states]
   const archive = `${open}-archive`
 
   /** The folder a new item goes to. */
@@ -151,7 +152,7 @@ export function writing(kind, { find, chosen, resolve, resolved }) {
       ...(!s.title ? ['a title'] : !wanted ? ['a title with a letter from a to z or a number, for the name of the folder'] : plain && names.includes(wanted) ? [`another title: ${b.name}/${wanted} is there already`] : []),
       ...(s.description ? [] : ['--description, one sentence']),
       ...(s.body ? [] : ['the text, on standard input: … <<\'END\'']),
-      ...(STATUSES.open.includes(s.status) ? [] : [`a --status out of ${STATUSES.open.join(', ')}; "${s.status}" is none`]),
+      ...(statuses.includes(s.status) ? [] : [`a --status out of ${statuses.join(', ')}; "${s.status}" is none`]),
       ...wrong,
     ]
     if (missing.length) throw new Error(`Nothing was written. Still needed:\n${missing.map(m => `- ${m}`).join('\n')}`)

@@ -15,9 +15,9 @@ const { runes: { tracker: shipped } } = JSON.parse(fs.readFileSync(path.join(plu
 
 describe('tracker.js', () => {
   it('shows first what waits, and loses no task', () => {
-    const tasks = [{ status: 'open' }, { status: 'waiting' }, { status: 'active' }, { status: 'soon' }]
-    assert.deepEqual(groups(tasks).map(([h, some]) => [h, some.length]), [['Waiting', 1], ['Active', 1], ['Open', 1], ['Without a proper status', 1]])
-    assert.equal(groups([]).length, 3)
+    const tasks = [{ status: 'open' }, { status: 'waiting' }, { status: 'active' }, { status: 'review' }, { status: 'soon' }]
+    assert.deepEqual(groups(tasks).map(([h, some]) => [h, some.length]), [['Waiting', 1], ['In review', 1], ['Active', 1], ['Open', 1], ['Without a proper status', 1]])
+    assert.equal(groups([]).length, 4)
   })
 })
 
@@ -157,6 +157,11 @@ describe('tracker rune, with the permissions the plugin ships', () => {
     assert.equal(order('--sort', 'old')[0], 'Old')
     assert.equal(order('--sort', 'new').at(-1), 'Old')
     assert.deepEqual(order('--tag', 'app'), ['Dark icons'])
+    assert.equal(say('x', 'task', 'new', 'app', 'See this', '--description', 'x', '--status', 'review', '--tags', 'pin').failed, false)
+    assert.equal(say('x', 'task', 'new', 'app', 'Look at it', '--description', 'x', '--status', 'review').failed, false)
+    assert.match(t('task', 'list', 'app').text, /### Pinned \(1\)\n- \*\*See this\*\*.*\n.* · review · #pin\n\n### In review \(1\)\n- \*\*Look at it[\s\S]*### Open/)
+    assert.equal(order('--sort', 'new')[0], 'Look at it')
+    assert.doesNotMatch(t('task', 'dead', ref('app/look')).text, /not one of/)
     for (const [args, says] of [[['task', 'read', 'moon/x'], /no tracker "moon"[\s\S]*- app/], [['task', 'read', 'app/moon'], /no task in app/], [['task', 'read', 'app'], /app is a whole tracker\. See what is in it: crunes run tracker task list app/], [['task', 'list', 'moon'], /no tracker "moon"[\s\S]*- app/], [['read', 'app'], /Unknown command: read/], [['task', 'list', 'app', '--sort', 'up'], /takes new or old/], [['task', 'list', ref('app/dark'), '--archive'], /is one task\. Read it: crunes run tracker task read app/], [['task', 'search', 'moon', 'x'], /No tracker "moon"/], [['task', 'search', 'app'], /Say where and what/], [['task', 'broken'], /or --all/], [['task', 'dead'], /or --all/]]) {
       const r = t(...args)
       assert.ok(r.failed && says.test(r.text), args.join(' ') + r.text)

@@ -29,7 +29,11 @@ The thought in the words it was said in, then what one needs to know to understa
 END
 \`\`\`
 
-It prints the new folder. Files that matter go in with it, as often as needed: \`--asset <file>\` for pictures and data, \`--reference <file>\` for what is read. \`--asset "icons/moon.svg=<file>: the new moon"\` gives a file another name and says what it is. \`crunes run notepad sticky add <name>/<sticky> --asset <file>\` adds one later. Every file has a line in the sticky's \`index.md\`; a folder needs only one. A sticky names nothing outside its folder except web addresses.
+It prints the new folder. Files that matter go in with it, as often as needed: \`--asset <file>\` for pictures and data, \`--reference <file>\` for what is read. \`--asset "icons/moon.svg=<file>: the new moon"\` gives a file another name and says what it is. \`crunes run notepad sticky add <name>/<sticky> --asset <file>\` adds one later. Every file has a line in the sticky's \`index.md\`; a folder needs only one. A sticky names nothing outside its folder except web addresses and other things by their reference.
+
+A reference is the command that reads a thing, written with slashes: \`#notepad/sticky/<name>/<sticky>\` is what \`crunes run notepad sticky read <name>/<sticky>\` shows. Things of other tools are named the same way. Write it in full, or nobody can open it. Tell in the sticky what matters of the other thing, because a reader should not have to open it.
+
+The tag \`pin\` puts a sticky on top of the list; keep it for the few that everybody should see first. \`bug\` and \`idea\` say what kind of thing it is.
 
 Without crunes, copy the shape of another sticky: a folder \`stickies/<YYYY-MM-DD-HHMMSSmmm>-<a few words>\` with \`STICKY.md\` and an \`index.md\` of its files, and its line on top of \`stickies/index.md\`. Take the time from the clock, to the millisecond: \`date +%Y-%m-%d-%H%M%S%3N\`.
 

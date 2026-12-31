@@ -76,6 +76,7 @@ describe('items.js', () => {
 
   it('finds a status that does not fit', () => {
     for (const [status, archived] of [['open', false], ['waiting', false], ['done', true]]) assert.deepEqual(statusFaults({ status }, archived), [], status)
+    assert.deepEqual([statusFaults({ status: 'review' }, false, ['review']), statusFaults({ status: 'review' }, false).length, statusFaults({ status: 'review' }, true, ['review']).length], [[], 1, 1])
     for (const [status, archived, says] of [['soon', false, /not one of/], ['open', true, /lies in the archive/], ['done', false, /does not lie in the archive/]]) assert.match(statusFaults({ status }, archived).join(), says)
   })
 

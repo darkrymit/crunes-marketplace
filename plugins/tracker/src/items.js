@@ -142,12 +142,13 @@ export function matches(s, words, texts = []) {
   return words.every(w => all.includes(w.toLowerCase()))
 }
 
-/** Where the status of an item does not fit the folder it lies in. */
-export function statusFaults({ status }, archived) {
-  const all = [...STATUSES.open, ...STATUSES.closed]
+/** Where the status of an item does not fit the folder it lies in. `states` are words an open one may have besides the usual. */
+export function statusFaults({ status }, archived, states = []) {
+  const open = [...STATUSES.open, ...states]
+  const all = [...open, ...STATUSES.closed]
   if (!status) return []
   if (!all.includes(status)) return [`status is "${status}", not one of ${all.join(', ')}`]
-  if (STATUSES.open.includes(status) === archived) return [archived ? `is ${status}, but lies in the archive` : `is ${status}, but does not lie in the archive`]
+  if (open.includes(status) === archived) return [archived ? `is ${status}, but lies in the archive` : `is ${status}, but does not lie in the archive`]
   return []
 }
 

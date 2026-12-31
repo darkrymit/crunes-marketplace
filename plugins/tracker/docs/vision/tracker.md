@@ -18,9 +18,11 @@ A task says what comes next, and it is no permission to start. An AI still says 
 
 ## Few states
 
-A task is open, active or waiting. In the end it is done or dropped. The order of the open ones is their priority, because a list of ten things that are all "high" says nothing about the morning.
+A task is open, active, waiting or in review. In the end it is done or dropped. The order of the open ones is their priority, because a list of ten things that are all "high" says nothing about the morning.
 
 A waiting task says what it waits for. "Later" is no answer, since nothing ever happens that is called later.
+
+In review means that whoever did it says it is finished. That is not yet the same as done, because people, and AIs even more, find their own work finished rather early. Done is said by somebody else who has looked.
 
 ## Closed is not gone
 

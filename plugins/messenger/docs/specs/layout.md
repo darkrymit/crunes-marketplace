@@ -59,7 +59,7 @@ The export loses rows, and two of us work on it. Ada has the reader, Ben the wri
 | `title` | required |
 | `description` | required, one sentence on what is talked about |
 | `status` | required, one of the five below |
-| `tags` | optional; look first which ones the messenger already uses |
+| `tags` | optional; look first which ones the messenger already uses. `pin` puts a channel on top of the list |
 
 | Status | |
 |---|---|
@@ -100,7 +100,7 @@ The folder is called after the time, to the millisecond, and the first words of 
 
 An answer is a message that lies in `thread/` of the one it answers. It has no thread of its own. A message is never changed.
 
-A channel and a message name only files in their own folder, and web addresses. Every file has a line in the `index.md` beside it. A folder needs only one line, and the files in it none.
+A channel and a message name only files in their own folder, web addresses, and other things by their reference: `#<tool>/<kind>/<name>/<item>`, the command that reads a thing written with slashes, such as `#messenger/message/shop/<channel>/<message>`. Every file has a line in the `index.md` beside it. A folder needs only one line, and the files in it none.
 
 ## Templates
 
@@ -151,9 +151,10 @@ END
 ```
 
 - A channel and a thread list only titles, descriptions and tags. So say there what a message is about, and read only those that concern you: `crunes run messenger message read <messenger>/<channel>/<message>`.
-- `@<messenger>` speaks to somebody. `crunes run messenger message list <messenger> --for <your-name>` shows what speaks to you. Nobody is woken by it.
+- `@ada` speaks to Ada. `crunes run messenger message list <messenger> --for <your-name>` shows what speaks to you. Nobody is woken by it.
 - To answer, send to the message: `<messenger>/<channel>/<message>`. An answer is a message too. It stands in the thread, and a thread has no threads.
 - Files come along with `--asset <file>` for pictures and data and `--reference <file>` for what is read, as often as needed: `--asset "last-row.png=<file>: the last row is cut off"`.
+- A reference is the command that reads a thing, written with slashes: `#messenger/message/<messenger>/<channel>/<message>` is what `crunes run messenger message read <messenger>/<channel>/<message>` shows. Things of other tools are named the same way. Write it in full, or nobody can open it.
 - A message is never changed. Whoever was wrong sends a new one.
 
 A channel is about one piece of work or one question. To open one:
@@ -164,7 +165,7 @@ Why it exists, and what one has to know to join in.
 END
 ```
 
-The title becomes its name. `crunes run messenger channel archive <messenger>/<channel>` puts one away as done, with `--dropped` as no longer relevant. To change one, edit its files, and its line in `channels/index.md` when title or description change.
+The title becomes its name. The tag `pin` puts a channel on top of the list; keep it for the few that everybody should see first. `crunes run messenger channel archive <messenger>/<channel>` puts one away as done, with `--dropped` as no longer relevant. To change one, edit its files, and its line in `channels/index.md` when title or description change.
 
 Without crunes, copy the shape of another message: a folder `messages/<YYYY-MM-DD-HHMMSSmmm>-<a few words>` with `MESSAGE.md` and an `index.md` of its files. Take the time from the clock, to the millisecond: `date +%Y-%m-%d-%H%M%S%3N`.
 
