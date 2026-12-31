@@ -1,15 +1,26 @@
 import { rune } from '@utils'
 import { commands } from './commands.js'
+import { about, commenting } from './comments.js'
 import { templates } from './templates.js'
 import { groups } from './tracker.js'
 import { writing } from './write.js'
 
 const ADDRESSES = ['[address...]', '<tracker> or <tracker>/<task>']
-const kind = { key: 'tracker', main: 'TASK.md', items: 'tasks', one: 'task', note: 'A task is no permission to start: offer the work first.', groups, templates }
+const kind = { key: 'tracker', main: 'TASK.md', items: 'tasks', one: 'task', note: 'A task is no permission to start: offer the work first.', groups, templates, ...about }
 const reading = commands(kind)
-const { init, items } = writing(kind, reading)
+const { init, items, bring } = writing(kind, reading)
 const tracker = { init, list: reading.list }
-const commandGroups = { task: { ...reading.items, ...items } }
+const { broken, dead, searchToo, ...comment } = commenting(reading, bring)
+
+/** Two checks as one: what either finds is said, and what both say is said once. */
+const together = (...checks) => async parsed => {
+  const results = await Promise.allSettled(checks.map(check => check(parsed)))
+  const said = some => [...new Set(some.filter(Boolean))].join('\n')
+  const wrong = said(results.map(r => r.reason?.message))
+  if (wrong) throw new Error(wrong)
+  return said(results.map(r => r.value))
+}
+const commandGroups = { task: { ...reading.items, ...items, search: searchToo(reading.items.search), broken: together(reading.items.broken, broken), dead: together(reading.items.dead, dead) }, comment }
 const files = c => c.option('--asset <file>', 'A file or folder to look at or use: [<new path>=]<file>[: <description>]; can be repeated')
   .option('--reference <file>', 'The same for something to read')
 
@@ -24,7 +35,7 @@ export function args(b) {
           .option('--archive', 'Closed tasks instead').option('--sort <order>', 'new or old first (default: the order of the index)')
       })
         .command('read', 'One task in full', s => { s.positional('<address...>', '<tracker>/<task>') })
-        .command('search', 'Tasks that hold all the words, closed ones and text files in references/ included', s => {
+        .command('search', 'Tasks and comments that hold all the words, closed tasks and text files in references/ of a task included', s => {
           s.positional('[tracker]', 'Where to look; left out with --all').positional('[words...]', 'Words').option('--all', 'In every tracker')
         })
         .command('new', "Write a task. Its text comes on standard input, best from <<'END' with a word the text does not have", s => {
@@ -35,8 +46,19 @@ export function args(b) {
         .command('add', 'Put files into a task and list them in its index.md', s => { files(s.positional('<address>', '<tracker>/<task>')) })
         .command('archive', 'Close a task as done', s => { s.positional('<address>', '<tracker>/<task>').option('--dropped', 'Dropped instead of done') })
         .command('restore', 'Open a closed task again', s => { s.positional('<address>', '<tracker>/<task>') })
-        .command('broken', 'Named files that are missing or lie outside the task, and index lines without a folder', s => { s.positional(...ADDRESSES).option('--all', 'Every tracker') })
-        .command('dead', 'Tasks and files nobody is led to, what is missing, and a status that does not fit', s => { s.positional(...ADDRESSES).option('--all', 'Every tracker') })
+        .command('broken', 'Named files that are missing or lie outside the task or comment, and index lines without a folder', s => { s.positional(...ADDRESSES).option('--all', 'Every tracker') })
+        .command('dead', 'Tasks, comments and files nobody is led to, what is missing, and a status that does not fit', s => { s.positional(...ADDRESSES).option('--all', 'Every tracker') })
+    })
+    .command('comment', 'What was said about a task: results, questions, things found', c => {
+      c.command('list', 'The last open comments on a task or on all open tasks of a tracker, or the answers to one comment', s => {
+        s.positional('<address...>', '<tracker>, <tracker>/<task>, or <tracker>/<task>/<comment> for its answers').option('--for <name>', 'Only comments with @<name>, answers included').option('--archive', 'Archived comments instead').option('--last <number>', 'How many (default: 20)')
+      })
+        .command('read', 'One comment in full, with a list of its answers', s => { s.positional('<address...>', '<tracker>/<task>/<comment>, or .../<answer>') })
+        .command('new', "Comment on a task, or answer a comment. Its text comes on standard input, best from <<'END' with a word the text does not have", s => {
+          files(s.positional('<address>', '<tracker>/<task>, or <tracker>/<task>/<comment> to answer').positional('[title]', 'A few words').option('--description <text>', 'One sentence on what it says').option('--from <name>', 'Who writes it, in small letters'))
+        })
+        .command('archive', 'Put a comment away with its answers, because it is settled', s => { s.positional('<address>', '<tracker>/<task>/<comment>') })
+        .command('restore', 'Take a comment out of the archive', s => { s.positional('<address>', '<tracker>/<task>/<comment>') })
     })
 }
 

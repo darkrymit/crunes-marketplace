@@ -13,6 +13,8 @@ trackers/                                    the place
         TASK.md                              title, description, status, tags, then what to do
         index.md                             one line for every other file here
         references/  assets/                 to read / to look at or use
+        comments/                            what was said about it, each a folder with a COMMENT.md
+        comments-archive/                    the same, for settled ones
     tasks-archive/                           the same, for closed ones
 ```
 
@@ -46,9 +48,14 @@ The text comes on standard input. With `<<'END'` quotes, backticks and `$` need 
 | `task restore <address>` | takes it out again as `open` |
 | `task list <tracker...>` | the open tasks under their status. `--tag`, `--archive`, `--sort new\|old` |
 | `task read <address...>` | one task in full with the names of its files: `task read shop/2026-12-28-191230125-late-parcels` |
-| `task search <tracker> <words...>` | those that hold all the words, closed ones and text files in `references/` up to 500 kB included; `task search --all <words...>` looks into every tracker |
-| `task broken <address...>` | a named file that is missing or lies outside the task; a line in an index without a folder; `--all` for every tracker |
-| `task dead <address...>` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing index.md; a missing README.md or AGENTS.md on the levels above the task; a status that does not fit the folder; `--all` for every tracker |
+| `task search <tracker> <words...>` | those that hold all the words, closed ones and text files in `references/` up to 500 kB included; comments that hold them come below; `task search --all <words...>` looks into every tracker |
+| `comment new <address> <title>` | comments on a task, or answers the comment `<tracker>/<task>/<comment>`: `--description`, `--from <name>`, and `--asset` and `--reference` as for a task. Prints the address of the comment. A closed task takes none |
+| `comment list <address...>` | the last 20 open comments on a task or on all open tasks of a tracker, or the answers to one comment. `--last <number>`, `--archive`, `--for <name>` for those with `@<name>`, answers included |
+| `comment read <address...>` | one comment in full with the names of its files and a list of its answers |
+| `comment archive <address>` | puts a settled comment away with its answers |
+| `comment restore <address>` | takes it out again |
+| `task broken <address...>` | a named file that is missing or lies outside the task or comment; a line in an index without a folder; `--all` for every tracker |
+| `task dead <address...>` | what nobody is led to, with the line to paste; a missing title, description, status or text; a missing index.md; a missing README.md or AGENTS.md on the levels above the task; a status that does not fit the folder; the same for comments, and one without `from`; `--all` for every tracker |
 
 The name of a tracker alone means all of it, `<tracker>/<task>` one task, with the whole name of its folder as `new`, `list` and `search` print it. `broken` and `dead` take both. An address stays the same when the task is archived. A path, such as a search prints it, works too. When two trackers share a name, use the folder. There is no command for editing: change the files, and `dead` says when a line no longer fits. `broken` and `dead` end with exit code 1 when they find something, or when a configured folder could not be searched. Started through Volta on Windows, every error of crunes arrives as 126, so check for "not 0".
 
@@ -59,6 +66,8 @@ crunes run tracker task add shop/2026-12-28-191230125-late-parcels --asset "icon
 ```
 
 A folder comes in whole, up to 200 files. It has one line in `index.md`, and a file in it gets a line of its own only with a description. `icons/=: The icons we tried` makes the folder and its line without any file, to be filled later; git keeps an empty folder only once a file is in it. Nothing is overwritten: a name that is taken is an error, and then no file is copied. Hidden files are not taken.
+
+In a text, `#tracker/task/shop/<task>` names a task and `#tracker/comment/shop/<task>/<comment>` a comment: the command that reads it, written with slashes. Nothing follows or checks these references yet.
 
 `broken` looks at links, at `references/…` and `assets/…`, and at paths in backticks that start with `../`, `~/` or a drive letter. Any other path, such as `src/report.js`, counts as part of the text. Code blocks are left out.
 
@@ -82,7 +91,7 @@ Files are taken from the project, the desktop, the downloads and the temporary f
 
 ## Hooks
 
-`hooks` names runes that are told when a task is created, one after another:
+`hooks` names runes that are told when a task or a comment is created, one after another:
 
 ```json
 { "runes": { "crunes@tracker:tracker": { "vars": { "hooks": ["check-title", "my-market@team:log"] } } } }
@@ -95,7 +104,7 @@ Each gets one JSON object on its standard input and leaves alone what it does no
   "item": { "title": "Late parcels", "description": "…", "status": "open", "tags": ["idea"] } }
 ```
 
-There are two events, `before_create_task` and `after_create_task`. A hook answers nothing, or `{ "decision": "deny", "reason": "…" }`. Before, that stops the task, and so does a hook that fails. After, both are only reported. A program in another language works too: give it an entry in the project's config whose `run.command` is that program. A file made by hand tells no hook.
+There are four events: `before_create_task` and `after_create_task`, and the same with `comment` for a comment or an answer. The item of a comment has `from` in place of `status`, and its `dir` says which task it is on. A hook answers nothing, or `{ "decision": "deny", "reason": "…" }`. Before, that stops the task or comment, and so does a hook that fails. After, both are only reported. A program in another language works too: give it an entry in the project's config whose `run.command` is that program. A file made by hand tells no hook.
 
 ## Permissions
 

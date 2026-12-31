@@ -144,7 +144,7 @@ export function commands(kind) {
   }
 
   function readItem(s) {
-    const files = extraFiles(mine(s), main).filter(f => !inner || !f.startsWith(`${inner}/`))
+    const files = extraFiles(mine(s), main).filter(f => !inner || ![inner, `${inner}-archive`].includes(f.split('/')[0]))
     return [`## ${address(s)}`, `_${note}_`, '', s.raw.trim(), '', `Folder: ${s.dir}/${more(s)}`, ...(files.length ? [`Files: ${files.map(f => md.code(f)).join(', ')}`] : [])].join('\n')
   }
 

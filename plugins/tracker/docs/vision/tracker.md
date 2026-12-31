@@ -26,9 +26,19 @@ A waiting task says what it waits for. "Later" is no answer, since nothing ever 
 
 A closed task moves to the archive. When the same idea turns up again, a search still finds it there.
 
+## What happens on the way
+
+At first there were no comments. Then the text of one task ended with the result of two trials, a question that was still open, and the owner's answer to another. What had been agreed was hard to find among what had happened since.
+
+So the task says what was agreed, and comments say what came of it: a result somebody can look at, a question, something found beside the work. They stay with the task when it is closed. Whoever finds something on the way has a third choice beside doing it unasked and forgetting it.
+
+An answer stands below its comment, so two questions at the same time don't get mixed up. What is settled is put away, by whoever asked. That way a list of comments shows what is still open, and nobody has to mark anything as read.
+
+A name with an `@` says who should look, and a reference says what belongs together. Both are only text, so there is no field to keep true.
+
 ## Small at first
 
-There is no inbox, no date, no link between tasks and no comment. A task has a title, a sentence, a status and tags, and everything else is said in its text. Each of those is useful somewhere. They are added when working with the tracker shows that one is missing, because every field has to be kept true by hand.
+There is no inbox, no date and no priority. A task has a title, a sentence, a status and tags, and everything else is said in its text or in a comment. Each of those is useful somewhere. They are added when working with the tracker shows that one is missing, because every field has to be kept true by hand.
 
 ## Where it stops
 
@@ -42,4 +52,4 @@ Over time: tasks leave the list as often as they join it.
 
 ## Where this comes from
 
-**The 538 lines** were counted in one team's folders. **Linear** keeps things that come from outside in a separate place until somebody accepts them, and its makers write that what is not a task does not belong in the tracker. **Backlog.md**, a task manager in Markdown files, shows the questions that wait for a person in a view of their own. **Matt Pocock's skills** keep a file for each rejected idea with the reason.
+**The 538 lines** were counted in one team's folders. **GitHub** has made `@name` and `#26` in a text familiar. **Linear** lets people answer below a comment and resolve the thread. It also keeps things that come from outside in a separate place until somebody accepts them, and its makers write that what is not a task does not belong in the tracker. **Backlog.md**, a task manager in Markdown files, shows the questions that wait for a person in a view of their own. **Matt Pocock's skills** keep a file for each rejected idea with the reason.

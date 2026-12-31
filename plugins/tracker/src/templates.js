@@ -29,7 +29,19 @@ What one has to know to do it, with the words it was asked for in.
 END
 \`\`\`
 
-It prints the new folder. Files that matter go in with it, as often as needed: \`--asset <file>\` for pictures and data, \`--reference <file>\` for what is read. \`--asset "icons/moon.svg=<file>: the new moon"\` gives a file another name and says what it is. \`crunes run tracker task add <name>/<task> --asset <file>\` adds one later. Every file has a line in the task's \`index.md\`; a folder needs only one. A task names nothing outside its folder except web addresses and the code it is about.
+It prints the new folder. Files that matter go in with it, as often as needed: \`--asset <file>\` for pictures and data, \`--reference <file>\` for what is read. \`--asset "icons/moon.svg=<file>: the new moon"\` gives a file another name and says what it is. \`crunes run tracker task add <name>/<task> --asset <file>\` adds one later. Every file has a line in the task's \`index.md\`; a folder needs only one. A task names nothing outside its folder except web addresses, the code it is about, and other things by their reference.
+
+A reference is the command that reads a thing, written with slashes: \`#tracker/task/<name>/<task>\` is what \`crunes run tracker task read <name>/<task>\` shows, and \`#tracker/comment/<name>/<task>/<comment>\` is a comment. Write it in full, or nobody can open it.
+
+\`TASK.md\` says what was agreed. What happens on the way is said in a comment: a result with its picture, a question, something found beside the work.
+
+\`\`\`bash
+crunes run tracker comment new <name>/<task> "a few words" --description "one sentence on what it says" --from <your-name> <<'END'
+@owner what you want to say, and what one needs to understand it.
+END
+\`\`\`
+
+\`@owner\` speaks to the owner and \`@ada\` to Ada. Nobody is woken by it: \`crunes run tracker comment list <name> --for <your-name>\` shows what speaks to you. To answer, comment on the comment: \`<name>/<task>/<comment>\`. When it is settled, whoever asked puts it away with \`crunes run tracker comment archive <name>/<task>/<comment>\`, so that only what is open is left in the lists. A comment is no permission. It is never changed; whoever was wrong writes a new one. What was found beside the work becomes a task of its own only when the owner agrees.
 
 Without crunes, copy the shape of another task: a folder \`tasks/<YYYY-MM-DD-HHMMSSmmm>-<a few words>\` with \`TASK.md\` and an \`index.md\` of its files, and its line in \`tasks/index.md\`. Take the time from the clock, to the millisecond: \`date +%Y-%m-%d-%H%M%S%3N\`.
 
