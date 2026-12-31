@@ -152,6 +152,21 @@ describe('parseClaude (pure unit)', () => {
 
   it('keeps a limit printed without a reset time', () => {
     assert.deepEqual(parseClaude('Current session: 0% used', NOW), [{ limit: '5-hour (session)', left: 100, resetsAt: null, windowMs: 18000000 }])
+    assert.deepEqual(parseClaude('Current session: 0% used · 0m of 5h', NOW), [{ limit: '5-hour (session)', left: 100, resetsAt: null, windowMs: 18000000 }])
+  })
+
+  it('reads lines with a middle duration segment and an explicit reset year', () => {
+    const sample21 = [
+      'Current session: 99% used · 3h 44m of 5h · resets Dec 31, 4:40am (Europe/Kyiv)',
+      'Current week (all models): 94% used · day 6 of 7 · resets Jan 1, 2027, 5am (Europe/Kyiv)',
+    ].join('\n')
+    const entries = parseClaude(sample21, Date.UTC(2026, 11, 31, 1, 20))
+    assert.deepEqual(entries.map(e => [e.limit, e.left]), [
+      ['5-hour (session)', 1],
+      ['weekly (all models)', 6],
+    ])
+    assert.equal(entries[0].resetsAt, Date.UTC(2026, 11, 31, 2, 40))
+    assert.equal(entries[1].resetsAt, Date.UTC(2027, 0, 1, 3, 0))
   })
 
   it('throws when no plan limits are printed', () => {
@@ -168,6 +183,10 @@ describe('parseClaudeReset (pure unit)', () => {
   it('picks the year nearest to now when the text has no year', () => {
     // Jan 2 is nearest to Dec 19 2026 when read as Jan 2 2027.
     assert.equal(parseClaudeReset('Jan 2, 9am (UTC)', NOW), Date.UTC(2027, 0, 2, 9, 0))
+  })
+
+  it('uses the explicit year when present', () => {
+    assert.equal(parseClaudeReset('Jan 1, 2027, 5am (Europe/Kyiv)', Date.UTC(2026, 11, 31, 1, 20)), Date.UTC(2027, 0, 1, 3, 0))
   })
 })
 

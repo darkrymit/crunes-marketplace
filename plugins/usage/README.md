@@ -25,7 +25,7 @@ which is the share of the window already passed. The note marks a spend more tha
 The tools are asked at the same time, each with a 30 s limit. One that is missing or fails gets
 a row with a short reason in `Note`, and the others still print. An empty cell means the tool did not say.
 
-In a pipe the columns are separated by tabs. `crunes run --format json usage` gives the percentages as
+With `--plain` (`-p`) the columns are separated by tabs. `crunes run --format json usage` gives the percentages as
 numbers, and `null` for what is unknown. The table needs crunes 0.15 or later.
 
 ## Sources

@@ -26,8 +26,8 @@ export const PLACES = {
   },
 }
 
-const CLAUDE_LINE = /^(Current [^:]+):\s*(\d+(?:\.\d+)?)% used(?:\s*·\s*resets (.+))?$/
-const CLAUDE_RESET = /^([A-Za-z]{3,})\s+(\d{1,2}),\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*\(([^)]+)\)$/i
+const CLAUDE_LINE = /^(Current [^:]+):\s*(\d+(?:\.\d+)?)% used(?:\s*·\s*(?:.+?\s*·\s*)?resets (.+)|(?:\s*·\s*.+))?$/
+const CLAUDE_RESET = /^([A-Za-z]{3,})\s+(\d{1,2}),\s+(?:(\d{4}),\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*\(([^)]+)\)$/i
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const DAY_MS = 24 * 60 * 60 * 1000
 const HOUR_MS = 60 * 60 * 1000
@@ -138,6 +138,7 @@ function zonedToEpoch(year, p, tz) {
 }
 
 // "Dec 20, 12:40am (Europe/Kyiv)" has no year: pick the year nearest to now.
+// "Jan 1, 2027, 5am (Europe/Kyiv)" carries an explicit year across a year boundary.
 export function parseClaudeReset(text, now) {
   const m = CLAUDE_RESET.exec(String(text).trim())
   if (!m) return null
@@ -146,12 +147,14 @@ export function parseClaudeReset(text, now) {
   const p = {
     month,
     day: Number(m[2]),
-    hour: (Number(m[3]) % 12) + (m[5].toLowerCase() === 'pm' ? 12 : 0),
-    minute: Number(m[4] ?? 0),
+    hour: (Number(m[4]) % 12) + (m[6].toLowerCase() === 'pm' ? 12 : 0),
+    minute: Number(m[5] ?? 0),
   }
-  const year = new Date(now).getUTCFullYear()
+  const tz = m[7]
   try {
-    const candidates = [year - 1, year, year + 1].map(y => zonedToEpoch(y, p, m[6]))
+    if (m[3]) return zonedToEpoch(Number(m[3]), p, tz)
+    const year = new Date(now).getUTCFullYear()
+    const candidates = [year - 1, year, year + 1].map(y => zonedToEpoch(y, p, tz))
     return candidates.reduce((best, t) => (Math.abs(t - now) < Math.abs(best - now) ? t : best))
   } catch {
     return null // unknown time zone name
