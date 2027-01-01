@@ -67,7 +67,7 @@ crunes run tracker task add shop/2026-12-28-191230125-late-parcels --asset "icon
 
 A folder comes in whole, up to 200 files. It has one line in `index.md`, and a file in it gets a line of its own only with a description. `icons/=: The icons we tried` makes the folder and its line without any file, to be filled later; git keeps an empty folder only once a file is in it. Nothing is overwritten: a name that is taken is an error, and then no file is copied. Hidden files are not taken.
 
-In a text, `#tracker/task/shop/<task>` names a task and `#tracker/comment/shop/<task>/<comment>` a comment: the command that reads it, written with slashes. Nothing follows or checks these references yet.
+In a text, `#tracker/task/shop/<task>` names a task and `#tracker/comment/shop/<task>/<comment>` a comment: the command that reads it, written with slashes.
 
 `broken` looks at links, at `references/…` and `assets/…`, and at paths in backticks that start with `../`, `~/` or a drive letter. Any other path, such as `src/report.js`, counts as part of the text. Code blocks are left out.
 
