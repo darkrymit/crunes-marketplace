@@ -4,16 +4,20 @@
   "runes": {
     "worker": {
       "name": "Worker",
-      "description": "Run cheap helper workers on a local model: one folder per worker, ~/.worker/workers/<name>/worker.mjs",
+      "description": "Drive REPL coding-agent workers: one folder per worker (<root>/<name>/worker.mjs + optional worker.json)",
+      "vars": {
+        "roots": [
+          ".workers",
+          "~/.worker/workers"
+        ]
+      },
       "run": {
         "command": "src/index.rune.js",
         "permissions": {
           "allow": [
-            "fs.read:~/.worker/workers",
-            "fs.read:~/.worker/workers/**",
-            "fs.write:~/.worker/workers",
-            "fs.write:~/.worker/workers/**",
-            "fs.glob:~/.worker/workers::*/worker.mjs",
+            "fs.read:${vars:roots}",
+            "fs.read:${vars:roots}/**",
+            "fs.glob:${vars:roots}::**",
             "shell.run:node */src/runner.mjs"
           ],
           "deny": []

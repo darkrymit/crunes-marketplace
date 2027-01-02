@@ -6,13 +6,14 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  DEFAULT_MODEL,
+  discoverWorkers,
   findWorker,
-  listWorkers,
+  formatWorkerResponse,
+  parseMeta,
+  parseTimeout,
+  parseWorkerOutput,
   runnerCommand,
-  starterProfileSource,
   validateName,
-  workerFile,
 } from '../src/worker.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -26,37 +27,52 @@ function runCrunes(cwd, args, env, input) {
 }
 
 describe('worker.js (pure unit)', () => {
-  it('lists and finds folder workers, skipping invalid folder names', () => {
-    assert.deepEqual(listWorkers(['rex/worker.mjs', 'lex\\worker.mjs', 'bad name/worker.mjs']), [
-      { name: 'lex', file: '~/.worker/workers/lex/worker.mjs' },
-      { name: 'rex', file: '~/.worker/workers/rex/worker.mjs' },
+  it('discovers workers across ordered roots with earlier-root precedence and skips invalid names', () => {
+    const workers = discoverWorkers([
+      { root: '.workers', files: ['.workers/gus/worker.mjs', '.workers/gus/worker.json', '.workers/bad name/worker.mjs'] },
+      { root: '~/.worker/workers', files: ['~/.worker/workers/gus/worker.mjs', '~/.worker/workers/dex/worker.mjs'] },
     ])
-    assert.equal(findWorker(['lex/worker.mjs'], 'lex').file, '~/.worker/workers/lex/worker.mjs')
-    assert.throws(() => findWorker([], 'lex'), /unknown worker "lex"/)
+    assert.deepEqual(workers, [
+      { name: 'dex', root: '~/.worker/workers', file: '~/.worker/workers/dex/worker.mjs' },
+      { name: 'gus', root: '.workers', file: '.workers/gus/worker.mjs', metaFile: '.workers/gus/worker.json' },
+    ])
+    assert.equal(findWorker(workers, 'gus').file, '.workers/gus/worker.mjs')
+    assert.throws(() => findWorker(workers, 'missing'), /unknown worker "missing"/)
     assert.throws(() => validateName('../bad'), /invalid worker name/)
-    assert.equal(workerFile('mal'), '~/.worker/workers/mal/worker.mjs')
   })
 
-  it('scaffolds a starter profile', () => {
-    assert.match(starterProfileSource('lex'), /export default function/)
-    assert.match(starterProfileSource('lex'), new RegExp(`'--model', '${DEFAULT_MODEL}'`))
-    assert.equal(DEFAULT_MODEL, 'qwen4:35b-a3b')
-    assert.match(starterProfileSource('lex', 'llama3.2:3b'), /'--model', 'llama3\.2:3b'/)
-    assert.throws(() => starterProfileSource('lex', "x', evil"), /invalid model/)
+  it('parses metadata, timeouts, and structured/plain worker output', () => {
+    assert.deepEqual(parseMeta('{"harness":"antigravity","description":"Gus","extra":1}'), {
+      harness: 'antigravity',
+      description: 'Gus',
+    })
+    assert.deepEqual(parseMeta('not-json'), {})
+    assert.equal(parseTimeout('30'), 30)
+    assert.equal(parseTimeout(undefined), undefined)
+    assert.throws(() => parseTimeout('0'), /invalid timeout/)
+
+    assert.deepEqual(parseWorkerOutput('debug line\n{"status":"asking","asks":{"text":"Allow?","options":["yes","no"]}}\n', '', 0), {
+      status: 'asking',
+      asks: { text: 'Allow?', options: ['yes', 'no'] },
+    })
+    assert.deepEqual(parseWorkerOutput('plain text', '', 0), { status: 'idle', text: 'plain text' })
+    assert.deepEqual(parseWorkerOutput('', 'boom', 1), { status: 'error', error: 'boom' })
+    assert.match(formatWorkerResponse('gus', { status: 'asking', asks: { text: 'Run?', options: ['yes', 'no'] } }), /1\. yes/)
     assert.equal(runnerCommand('C:/p q/src/runner.mjs'), 'node "C:/p q/src/runner.mjs"')
   })
 })
 
 describe('worker.rune.js (E2E isolate)', () => {
-  it('scaffolds, lists and runs a folder worker with prompt & session', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crunes-worker-test-'))
+  it('lists metadata, respects roots precedence, and drives send/peek/answer/stop/end', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crunes-worker-v2-'))
     try {
       const storeDir = path.join(tmp, 'store')
       const homeDir = path.join(tmp, 'home')
       const workDir = path.join(tmp, 'work')
       fs.mkdirSync(storeDir, { recursive: true })
-      fs.mkdirSync(homeDir, { recursive: true })
+      fs.mkdirSync(path.join(homeDir, '.worker', 'workers', 'gus'), { recursive: true })
       fs.mkdirSync(path.join(workDir, '.crunes'), { recursive: true })
+
       const manifest = JSON.parse(fs.readFileSync(path.join(pluginDir, '.crunes-package', 'manifest.json'), 'utf8'))
       fs.writeFileSync(
         path.join(storeDir, 'packages.json'),
@@ -64,7 +80,7 @@ describe('worker.rune.js (E2E isolate)', () => {
           format: '1',
           plugins: {
             'local@worker': {
-              version: '1.0.0',
+              version: '2.0.0',
               path: pluginDir,
               cacheDir: pluginDir,
               local: true,
@@ -80,41 +96,60 @@ describe('worker.rune.js (E2E isolate)', () => {
         JSON.stringify({ format: '1', plugins: { 'local@worker': true } }),
         'utf8'
       )
+
       const env = { ...process.env, CRUNES_STORE: storeDir, HOME: homeDir, USERPROFILE: homeDir }
-      const runW = args => runCrunes(workDir, ['-p', 'run', 'worker', ...args], env)
+      const runW = (args, input) => runCrunes(workDir, ['-p', 'run', 'worker', ...args], env, input)
 
-      assert.match(runW(['list']), /no workers/)
-      assert.match(runW(['new', 'mock']), /created mock on qwen4:35b-a3b -> ~\/\.worker\/workers\/mock\/worker\.mjs/)
-      assert.match(runW(['new', 'other', '--model', 'llama3.2:3b']), /created other on llama3\.2:3b -> /)
-      assert.match(runW(['list']), /mock\s+~\/\.worker\/workers\/mock\/worker\.mjs/)
+      // Fake REPL worker script that logs requests and responds with structured JSON.
+      const fakeWorker = [
+        'const chunks = []',
+        'for await (const c of process.stdin) chunks.push(c)',
+        'const req = JSON.parse(Buffer.concat(chunks).toString("utf8"))',
+        'if (req.action === "send" && req.prompt === "ask") {',
+        '  console.log(JSON.stringify({ status: "asking", session: "s1", asks: { text: "Proceed?", options: ["yes", "no"] } }))',
+        '} else if (req.action === "send") {',
+        '  console.log(JSON.stringify({ status: "idle", session: req.fresh ? "s2" : "s1", text: `echo:${req.prompt.length}:${req.in || "default"}` }))',
+        '} else if (req.action === "peek") {',
+        '  console.log(JSON.stringify({ status: "idle", session: "s1", text: "last reply" }))',
+        '} else if (req.action === "answer") {',
+        '  console.log(JSON.stringify({ status: "idle", session: "s1", text: `answered:${req.answer}` }))',
+        '} else if (req.action === "stop") {',
+        '  console.log(JSON.stringify({ status: "stopped", session: "s1", text: req.force ? "forced" : "interrupted" }))',
+        '} else if (req.action === "end") {',
+        '  console.log(JSON.stringify({ status: "ended", session: "s1" }))',
+        '}',
+        '',
+      ].join('\n')
 
-      // A worker dropped in as a folder runs as-is.
+      fs.writeFileSync(path.join(homeDir, '.worker', 'workers', 'gus', 'worker.mjs'), fakeWorker, 'utf8')
       fs.writeFileSync(
-        path.join(homeDir, '.worker', 'workers', 'mock', 'worker.mjs'),
-        [
-          'export default function ({ prompt, session }) {',
-          '  return {',
-          '    cmd: process.execPath,',
-          "    args: ['-e', 'console.log(JSON.stringify({ prompt: process.argv[1], session: process.argv[2] }))', prompt, session || 'none'],",
-          '  }',
-          '}',
-          '',
-        ].join('\n'),
+        path.join(homeDir, '.worker', 'workers', 'gus', 'worker.json'),
+        JSON.stringify({ harness: 'antigravity', description: 'Global Gus' }),
         'utf8'
       )
-      const out = runW(['run', 'mock', '-s', 's1', 'hello "worker"\nline2 $HOME %PATH% українська'])
-      const jsonLine = out.split(/\r?\n/).find(l => l.startsWith('{'))
-      assert.ok(jsonLine, `expected JSON line in: ${out}`)
-      assert.deepEqual(JSON.parse(jsonLine), { prompt: 'hello "worker"\nline2 $HOME %PATH% українська', session: 's1' })
 
-      // A prompt from a pipe, longer than one argument of a process may be; the worker takes it on its own stdin.
+      const listOut = runW(['list'])
+      assert.match(listOut, /gus\s+antigravity\s+Global Gus/)
+
+      // Send via arg, stdin pipe (200KB), ask/answer, peek, stop --force, end.
+      assert.match(runW(['send', 'gus', 'hello', '--in', 'sub', '--wait']), /echo:5:sub/)
+      assert.match(runW(['send', 'gus', '-', '--fresh'], 'x'.repeat(200_000)), /session: s2[\s\S]*echo:200000:default/)
+      assert.match(runW(['send', 'gus', 'ask', '--wait']), /status: asking[\s\S]*1\. yes/)
+      assert.match(runW(['answer', 'gus', '1', '--wait']), /answered:1/)
+      assert.match(runW(['peek', 'gus']), /last reply/)
+      assert.match(runW(['stop', 'gus', '--force']), /status: stopped[\s\S]*forced/)
+      assert.match(runW(['end', 'gus']), /status: ended/)
+      assert.throws(() => runW(['send', 'gus', '-'], ''), /no prompt/)
+
+      // Local .workers/gus overrides global ~/.worker/workers/gus.
+      fs.mkdirSync(path.join(workDir, '.workers', 'gus'), { recursive: true })
+      fs.writeFileSync(path.join(workDir, '.workers', 'gus', 'worker.mjs'), fakeWorker, 'utf8')
       fs.writeFileSync(
-        path.join(homeDir, '.worker', 'workers', 'mock', 'worker.mjs'),
-        "export default ({ prompt }) => ({ cmd: process.execPath, args: ['-e', 'process.stdin.on(\"data\", d => (globalThis.n = (globalThis.n ?? 0) + d.length)).on(\"end\", () => console.log(\"got \" + globalThis.n))'], input: prompt })\n",
+        path.join(workDir, '.workers', 'gus', 'worker.json'),
+        JSON.stringify({ harness: 'claude-code', description: 'Local Box Gus' }),
         'utf8'
       )
-      assert.match(runCrunes(workDir, ['-p', 'run', 'worker', 'run', 'mock', '-'], env, 'x'.repeat(200_000)), /got 200000/)
-      assert.throws(() => runCrunes(workDir, ['-p', 'run', 'worker', 'run', 'mock', '-'], env, ''), /no prompt/)
+      assert.match(runW(['list']), /gus\s+claude-code\s+Local Box Gus/)
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 })
     }

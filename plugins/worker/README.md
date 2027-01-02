@@ -1,21 +1,57 @@
 # Worker
 
-Run cheap helper workers, typically on a local model. A worker is a folder: `~/.worker/workers/<name>/worker.mjs`. There is no registry: dropping a folder installs a worker, deleting it removes one.
+Thin, harness-agnostic REPL shell for coding-agent workers. A worker is a folder under a configured root containing a self-contained Node script `worker.mjs` and an optional `worker.json` metadata file. There is no registry: dropping a folder installs a worker, deleting it removes one.
 
 ## Usage
 
 ```sh
-crunes -p run worker new lex
-crunes -p run worker list
-crunes -p run worker run lex -s auth "Inspect src/auth and summarize"
-crunes -p run worker run lex - < brief.md
+crunes -p run worker list [--json]
+crunes -p run worker send   <name> <prompt|-> [--in <dir>] [--fresh] [--wait] [--timeout <s>] [--json]
+crunes -p run worker peek   <name> [--json]
+crunes -p run worker answer <name> <text|-> [--wait] [--timeout <s>] [--json]
+crunes -p run worker stop   <name> [--force] [--json]
+crunes -p run worker end    <name> [--json]
 ```
 
-`new` scaffolds the folder with a starter `worker.mjs` that runs Pi on Ollama; `--model <model>` picks the model (default `qwen4:35b-a3b`), and the worker's own `worker.mjs` owns it after that. Each `worker.mjs` exports a default function `({ prompt, session, cwd }) => ({ cmd, args, cwd?, env?, input? })`, where `input` goes to the command's stdin, for prompts too long for an argument; files it needs (a persona, notes) can sit next to it in the same folder.
+`send` auto-starts the worker's session if none is running (`--fresh` starts a new session). `answer` stays separate from `send` so a follow-up message never accidentally approves an open prompt.
+
+## Settings (`vars.roots`)
+
+Default roots are `[".workers", "~/.worker/workers"]` (earlier root wins on name collision). Override in `.crunes/config.json` (for example, `roots: [".workers"]` in an isolated test box so global workers are hidden):
+
+```json
+{
+  "runes": {
+    "crunes@worker:worker": {
+      "vars": { "roots": [".workers"] }
+    }
+  }
+}
+```
+
+## Worker protocol
+
+`crunes@worker` invokes `node <root>/<name>/worker.mjs` with one JSON request on stdin:
+
+```json
+{ "action": "send", "name": "gus", "cwd": "/path/to/repo", "prompt": "check auth", "wait": true, "timeout": 300 }
+```
+
+`worker.mjs` prints one JSON object on stdout (plain text is also accepted):
+
+```json
+{ "status": "idle", "session": "s-1", "text": "Checked src/auth.js." }
+```
+
+Canonical statuses: `idle`, `working`, `asking` (with optional `asks: { text, options }`), `stopped`, `ended`, `error` (with `error`). Emitting structured `status` keeps state unambiguous even when Windows wrappers collapse non-zero exit codes.
+
+Optional `worker.json` beside `worker.mjs` supplies metadata for `list` without executing the script:
+
+```json
+{ "harness": "antigravity", "config": "~/.gemini-gus/config", "description": "Gus implementation worker" }
+```
 
 ## Permissions
 
-- **`fs.read` / `fs.write` / `fs.glob`:** `~/.worker/workers` (the worker folders)
+- **`fs.glob` / `fs.read`:** `${vars:roots}/**`
 - **`shell.run`:** only the plugin's own `src/runner.mjs`
-
-The runner is a plain Node process outside the sandbox: it starts whatever command a `worker.mjs` returns. The permissions limit the plugin, not the workers you install.

@@ -1,20 +1,34 @@
-import { fs, rune, section, shell, stdin } from '@utils'
+import { fs, rune, section, shell, stdin, vars } from '@utils'
 import {
-  DEFAULT_MODEL,
-  FOLDER_GLOB,
-  WORKERS_DIR,
+  DEFAULT_ROOTS,
+  discoverWorkers,
   findWorker,
-  listWorkers,
+  formatWorkerResponse,
+  parseMeta,
+  parseTimeout,
+  parseWorkerOutput,
   runnerCommand,
-  starterProfileSource,
-  validateModel,
-  validateName,
-  workerFile,
 } from './worker.js'
 
-async function folderPaths() {
-  if (!(await fs.exists(WORKERS_DIR))) return []
-  return fs.glob(FOLDER_GLOB, { cwd: WORKERS_DIR })
+async function scanWorkers() {
+  const configured = vars.read('roots')
+  const roots = [].concat(configured ?? DEFAULT_ROOTS).filter(Boolean)
+  const byRoot = []
+  for (const root of roots) {
+    if (!(await fs.exists(root))) continue
+    const files = await fs.glob('**', { cwd: root })
+    byRoot.push({ root, files })
+  }
+  const workers = discoverWorkers(byRoot)
+  for (const w of workers) {
+    if (!w.metaFile) continue
+    try {
+      Object.assign(w, parseMeta(await fs.read(w.metaFile)))
+    } catch {
+      // Ignore unreadable metadata
+    }
+  }
+  return workers
 }
 
 function out(key, content, data = {}) {
@@ -24,58 +38,119 @@ function out(key, content, data = {}) {
 export function args(b) {
   return b
     .option('-h, --help', 'Show help')
-    .command('new', 'Scaffold a worker folder with a starter worker.mjs', c => {
-      c.positional('<name>', 'Worker name (e.g. lex, rex)')
-       .option('-m, --model <model>', 'Model the starter worker.mjs runs on', DEFAULT_MODEL)
-    })
-    .command('list', 'List workers in ~/.worker/workers', c => {
+    .command('list', 'List workers discovered across configured roots', c => {
       c.option('--json', 'Print JSON', false)
     })
-    .command('run', 'Run a worker with a prompt', c => {
+    .command('send', 'Send a prompt to a worker (auto-starts its session if needed)', c => {
       c.positional('<name>', 'Worker name')
-       .positional('<prompt>', 'Prompt to pass to the worker, or - to read it from a pipe')
-       .option('-s, --session <id>', 'Session ID to resume or create')
+       .positional('<prompt>', 'Prompt text, or - to read from stdin')
+       .option('--in <dir>', 'Working directory for the worker')
+       .option('--fresh', 'Start a fresh session instead of continuing', false)
+       .option('--wait', 'Wait until the turn settles or the worker asks a question', false)
+       .option('--timeout <seconds>', 'Timeout in seconds when waiting')
+       .option('--json', 'Print JSON', false)
+    })
+    .command('peek', 'Inspect a worker session state, last reply, or pending question', c => {
+      c.positional('<name>', 'Worker name')
+       .option('--json', 'Print JSON', false)
+    })
+    .command('answer', 'Answer an open question or approval request from a worker', c => {
+      c.positional('<name>', 'Worker name')
+       .positional('<text>', 'Answer text or option number, or - to read from stdin')
+       .option('--wait', 'Wait until the turn settles after answering', false)
+       .option('--timeout <seconds>', 'Timeout in seconds when waiting')
+       .option('--json', 'Print JSON', false)
+    })
+    .command('stop', 'Interrupt a worker turn', c => {
+      c.positional('<name>', 'Worker name')
+       .option('--force', 'Force-kill the worker process if interrupt is unresponsive', false)
+       .option('--json', 'Print JSON', false)
+    })
+    .command('end', 'Close a worker session and shut down its background process', c => {
+      c.positional('<name>', 'Worker name')
+       .option('--json', 'Print JSON', false)
     })
 }
 
+async function invokeWorker(entry, request, asJson, key) {
+  const scriptPath = `${CRUNES_PLUGIN_ROOT}/src/runner.mjs`.replace(/\\/g, '/')
+  const execTimeoutMs = request.timeout ? (request.timeout + 30) * 1000 : 1_800_000
+  const res = await shell.exec(runnerCommand(scriptPath), {
+    throw: false,
+    timeout: execTimeoutMs,
+    stdin: JSON.stringify({ workerFile: entry.file, request }),
+  })
+  const parsed = parseWorkerOutput(res.stdout, res.stderr, res.exitCode)
+  const payload = { worker: entry.name, ...parsed }
+  if (asJson) return [section.create(`worker:${key}`, { type: 'json', value: payload })]
+  if (parsed.status === 'error') {
+    throw new Error(`worker "${entry.name}": ${parsed.error || `exited with code ${res.exitCode}`}`)
+  }
+  return out(key, formatWorkerResponse(entry.name, parsed), payload)
+}
+
 export async function run(parsed) {
-  const stop = rune.guard(parsed)
+  const stop = rune.guard(parsed, { requireCommand: true })
   if (stop) return stop
   const cmd = parsed.$command
 
-  if (cmd === 'new') {
-    const name = validateName(parsed.name)
-    const file = workerFile(name)
-    if (await fs.exists(file)) throw new Error(`worker "${name}" already exists (${file})`)
-    await fs.mkdir(`${WORKERS_DIR}/${name}`)
-    const model = validateModel(parsed.model ?? DEFAULT_MODEL)
-    await fs.write(file, starterProfileSource(name, model))
-    return out('new', `created ${name} on ${model} -> ${file}`, { worker: { name, file, model } })
-  }
-
   if (cmd === 'list') {
-    const workers = listWorkers(await folderPaths())
+    const workers = await scanWorkers()
     if (parsed.json) return [section.create('worker:list', { type: 'json', value: workers })]
     if (workers.length === 0) return out('list', 'no workers', { workers })
-    return [section.create('worker:list', { type: 'table', columns: ['Name', 'File'], rows: workers.map(w => [w.name, w.file]), workers })]
+    return [section.create('worker:list', {
+      type: 'table',
+      columns: ['Name', 'Harness', 'Description', 'File'],
+      rows: workers.map(w => [w.name, w.harness ?? '-', w.description ?? '-', w.file]),
+      workers,
+    })]
   }
 
-  if (cmd === 'run') {
-    const entry = findWorker(await folderPaths(), parsed.name)
-    const scriptPath = `${CRUNES_PLUGIN_ROOT}/src/runner.mjs`.replace(/\\/g, '/')
+  const workers = await scanWorkers()
+  const entry = findWorker(workers, parsed.name)
+
+  if (cmd === 'send') {
     const prompt = parsed.prompt === '-' ? await stdin.read() : parsed.prompt
     if (!prompt?.trim()) throw new Error('no prompt: pass it as text, or pipe it in with -')
-    const res = await shell.exec(runnerCommand(scriptPath), {
-      throw: false,
-      timeout: 1800000,
-      stdin: JSON.stringify({ profileFile: entry.file, prompt, session: parsed.session }),
-    })
-    const stdout = (res.stdout || '').trim()
-    const stderr = (res.stderr || '').trim()
-    if (res.exitCode !== 0) {
-      throw new Error(`worker "${entry.name}" exited with code ${res.exitCode}${stderr ? `: ${stderr}` : stdout ? `: ${stdout}` : ''}`)
-    }
-    return out('run', stdout || '(no output)', { worker: entry.name, exitCode: res.exitCode })
+    const timeout = parseTimeout(parsed.timeout)
+    return invokeWorker(entry, {
+      action: 'send',
+      name: entry.name,
+      prompt,
+      ...(parsed.in ? { in: parsed.in } : {}),
+      ...(parsed.fresh ? { fresh: true } : {}),
+      ...(parsed.wait ? { wait: true } : {}),
+      ...(timeout ? { timeout } : {}),
+    }, parsed.json, 'send')
+  }
+
+  if (cmd === 'peek') {
+    return invokeWorker(entry, { action: 'peek', name: entry.name }, parsed.json, 'peek')
+  }
+
+  if (cmd === 'answer') {
+    const text = parsed.text === '-' ? await stdin.read() : parsed.text
+    if (!text?.trim()) throw new Error('no answer: pass it as text, or pipe it in with -')
+    const timeout = parseTimeout(parsed.timeout)
+    return invokeWorker(entry, {
+      action: 'answer',
+      name: entry.name,
+      answer: text,
+      ...(parsed.wait ? { wait: true } : {}),
+      ...(timeout ? { timeout } : {}),
+    }, parsed.json, 'answer')
+  }
+
+  if (cmd === 'stop') {
+    return invokeWorker(entry, {
+      action: 'stop',
+      name: entry.name,
+      ...(parsed.force ? { force: true } : {}),
+    }, parsed.json, 'stop')
+  }
+
+  if (cmd === 'end') {
+    return invokeWorker(entry, { action: 'end', name: entry.name }, parsed.json, 'end')
   }
 
   return rune.helpSection()
